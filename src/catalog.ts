@@ -1,4 +1,5 @@
 import type { Catalog } from "./types.js";
+import { USER_AGENT } from "./version.js";
 
 export const DEFAULT_CATALOG_URL =
   "https://awesome-aeco.org/data/catalog.json";
@@ -56,7 +57,7 @@ export class CatalogClient {
     const response = await this.fetchImpl(url, {
       headers: {
         Accept: "text/markdown, text/plain;q=0.9, */*;q=0.8",
-        "User-Agent": "awesome-aeco-mcp/0.1.1",
+        "User-Agent": USER_AGENT,
       },
     });
     if (!response.ok) {
@@ -74,7 +75,7 @@ export class CatalogClient {
     const response = await this.fetchImpl(this.catalogUrl, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "awesome-aeco-mcp/0.1.0",
+        "User-Agent": USER_AGENT,
       },
     });
 

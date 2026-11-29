@@ -12,8 +12,9 @@ import {
 } from "./query.js";
 import type { CatalogEntry } from "./types.js";
 
-export const SERVER_NAME = "awesome-aeco-mcp";
-export const SERVER_VERSION = "0.2.0";
+import { SERVER_NAME, SERVER_VERSION } from "./version.js";
+
+export { SERVER_NAME, SERVER_VERSION };
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
