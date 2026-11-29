@@ -35,12 +35,12 @@ CI only verifies; **nothing deploys or publishes automatically.**
 
 1. Bump the version in all four places: `package.json`, `server.json` (`version` and `packages[0].version`) and `src/version.ts`.
 2. Worker: `npm run deploy:worker` (`wrangler deploy`, needs Cloudflare auth).
-3. npm: `npm publish` (needs npm auth). Then publish `server.json` to the MCP registry.
+3. npm: `npm publish` (needs `npm login` as the package owner; npm reports a missing login as `404 Not Found`). The new version can take a minute to appear.
+4. MCP registry, only after npm shows the new version: `mcp-publisher login github --token "$(gh auth token)"`, then `mcp-publisher publish`. The plain interactive `mcp-publisher login github` cannot read org roles and gets a 403 for the `io.github.awesome-aeco` namespace; the token must carry `read:org` (the `gh` CLI login has `admin:org`).
 
 ## Status and open items (as of 2026-11-29)
 
-- Commit `830a16e` moved name/version into `src/version.ts` so catalog fetches send `awesome-aeco-mcp/0.2.0` (they sent stale `0.1.0`/`0.1.1`). **Not yet deployed:** the live Worker and the npm package still send the old User-Agent until the next `wrangler deploy` / release.
-- 0.2.1 (prepared, not yet released) updates the `server.json` description to "240+" tools and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`. Releasing it also ships the User-Agent fix above.
+- 0.2.1 is released everywhere (2026-11-29): the Worker at `mcp.awesome-aeco.org`, npm (`latest`) and the MCP registry (`isLatest`). It sends the current version in User-Agent headers (from `src/version.ts`), describes "240+" tools, and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`.
 - Review (Nov 2026) found no other issues: inputs are schema-bounded and clamped, CORS and 405 handling are in place, 17 tests pass.
 - The brand moved to the "Maker Blueprint" identity (see Awesome-AECO `AGENTS.md`). This server ships no brand assets; its icons point to `https://awesome-aeco.org/brand/icon.svg` and `icon.png` on the website.
 
