@@ -37,10 +37,11 @@ CI only verifies; **nothing deploys or publishes automatically.**
 2. Worker: `npm run deploy:worker` (`wrangler deploy`, needs Cloudflare auth).
 3. npm: `npm publish` (needs `npm login` as the package owner; npm reports a missing login as `404 Not Found`). The new version can take a minute to appear.
 4. MCP registry, only after npm shows the new version: `mcp-publisher login github --token "$(gh auth token)"`, then `mcp-publisher publish`. The plain interactive `mcp-publisher login github` cannot read org roles and gets a 403 for the `io.github.awesome-aeco` namespace; the token must carry `read:org` (the `gh` CLI login has `admin:org`).
+5. GitHub release, on the commit that was published: `git tag -a vX.Y.Z <commit> -m "vX.Y.Z"`, `git push origin vX.Y.Z`, then `gh release create vX.Y.Z --verify-tag --latest --title "vX.Y.Z" --notes "..."`. Notes list what changed and the install links (npm, `https://mcp.awesome-aeco.org/mcp`, registry name); no AI attribution. The repo's Packages box stays empty by design: the package lives on npmjs.com, not GitHub Packages.
 
 ## Status and open items (as of 2026-11-29)
 
-- 0.2.1 is released everywhere (2026-11-29): the Worker at `mcp.awesome-aeco.org`, npm (`latest`) and the MCP registry (`isLatest`). It sends the current version in User-Agent headers (from `src/version.ts`), describes "240+" tools, and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`.
+- 0.2.1 is released everywhere (2026-11-29): the Worker at `mcp.awesome-aeco.org`, npm (`latest`), the MCP registry (`isLatest`) and a GitHub release (tag `v0.2.1` on `46c1125`). Earlier versions (0.1.0, 0.1.1, 0.2.0) have no tags or GitHub releases. It sends the current version in User-Agent headers (from `src/version.ts`), describes "240+" tools, and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`.
 - Review (Nov 2026) found no other issues: inputs are schema-bounded and clamped, CORS and 405 handling are in place, 17 tests pass.
 - The brand moved to the "Maker Blueprint" identity (see Awesome-AECO `AGENTS.md`). This server ships no brand assets; its icons point to `https://awesome-aeco.org/brand/icon.svg` and `icon.png` on the website.
 
