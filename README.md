@@ -1,5 +1,7 @@
 # awesome-aeco-mcp
 
+[![awesome-aeco-mcp MCP server](https://glama.ai/mcp/servers/awesome-aeco/awesome-aeco-mcp/badges/score.svg)](https://glama.ai/mcp/servers/awesome-aeco/awesome-aeco-mcp)
+
 Model Context Protocol (MCP) server for querying curated open-source tools from [Awesome AECO](https://awesome-aeco.org/) (Architecture, Engineering, Construction & Operations).
 
 Backed by the live [`catalog.json`](https://awesome-aeco.org/data/catalog.json) endpoint (enriched automatically with GitHub stars, star deltas, languages, SPDX licenses, topics, archived status, and inferred AECO/openBIM tags).
