@@ -40,9 +40,9 @@ CI only verifies; **nothing deploys or publishes automatically.**
 ## Status and open items (as of 2026-11-29)
 
 - Commit `830a16e` moved name/version into `src/version.ts` so catalog fetches send `awesome-aeco-mcp/0.2.0` (they sent stale `0.1.0`/`0.1.1`). **Not yet deployed:** the live Worker and the npm package still send the old User-Agent until the next `wrangler deploy` / release.
-- `server.json` says "212+" tools; the catalog has 240. Still true, so it was left until the next registry release.
+- 0.2.1 (prepared, not yet released) updates the `server.json` description to "240+" tools and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`. Releasing it also ships the User-Agent fix above.
 - Review (Nov 2026) found no other issues: inputs are schema-bounded and clamped, CORS and 405 handling are in place, 17 tests pass.
-- The brand moved to the "Maker Blueprint" identity (see Awesome-AECO `AGENTS.md`). This server ships no brand assets; if an icon is ever added to `server.json`, use `https://awesome-aeco.org/brand/icon.png`.
+- The brand moved to the "Maker Blueprint" identity (see Awesome-AECO `AGENTS.md`). This server ships no brand assets; its icons point to `https://awesome-aeco.org/brand/icon.svg` and `icon.png` on the website.
 
 ## Rules
 

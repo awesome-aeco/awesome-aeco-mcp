@@ -109,6 +109,20 @@ export function createAwesomeAecoServer(
   const server = new McpServer({
     name: SERVER_NAME,
     version: SERVER_VERSION,
+    title: "Awesome AECO",
+    websiteUrl: "https://awesome-aeco.org/ai/",
+    icons: [
+      {
+        src: "https://awesome-aeco.org/brand/icon.svg",
+        mimeType: "image/svg+xml",
+        sizes: ["any"],
+      },
+      {
+        src: "https://awesome-aeco.org/brand/icon.png",
+        mimeType: "image/png",
+        sizes: ["512x512"],
+      },
+    ],
   });
 
   server.registerTool(

@@ -2,17 +2,34 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.awesome-aeco/awesome-aeco-mcp",
   "title": "Awesome AECO",
-  "description": "Search 212+ open-source AECO (BIM, IFC, CAD, simulation, AI) tools and draft Awesome AECO entries.",
+  "description": "Search 240+ open-source AECO (BIM, IFC, CAD, simulation, AI) tools and draft Awesome AECO entries.",
+  "websiteUrl": "https://awesome-aeco.org/ai/",
+  "icons": [
+    {
+      "src": "https://awesome-aeco.org/brand/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    },
+    {
+      "src": "https://awesome-aeco.org/brand/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/awesome-aeco/awesome-aeco-mcp",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "awesome-aeco-mcp",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "transport": {
         "type": "stdio"
       }
