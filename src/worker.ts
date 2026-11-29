@@ -10,6 +10,8 @@ export interface Env {
   CATALOG_URL?: string;
 }
 
+const DOCS_URL = "https://awesome-aeco.org/ai/";
+
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -65,6 +67,15 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
+      // Browsers and crawlers get the human docs page, so the subdomain doesn't index as a
+      // thin JSON stub; API clients asking for JSON keep the machine-readable summary.
+      const accept = request.headers.get("Accept") ?? "";
+      if (accept.includes("text/html")) {
+        return new Response(null, {
+          status: 301,
+          headers: { Location: DOCS_URL, Vary: "Accept", "Cache-Control": "public, max-age=3600" },
+        });
+      }
       return withCors(
         Response.json({
           name: SERVER_NAME,
@@ -73,9 +84,9 @@ export default {
             "Remote Model Context Protocol (MCP) server for Awesome AECO.",
           mcp_endpoint: `${url.origin}/mcp`,
           catalog_url: env.CATALOG_URL ?? DEFAULT_CATALOG_URL,
-          docs: "https://awesome-aeco.org/ai/",
+          docs: DOCS_URL,
           repository: "https://github.com/awesome-aeco/awesome-aeco-mcp",
-        })
+        }, { headers: { Vary: "Accept" } })
       );
     }
 

@@ -17,7 +17,7 @@ Guidance for AI coding agents working on the **Awesome AECO MCP server**: npm pa
 | `src/server.ts` | Tool, prompt and resource registration (7 tools, 2 prompts, 2 skill resources); re-exports name/version |
 | `src/query.ts` | Search, filtering, `check_before_building`, `draft_submission` logic (limits are clamped here as well as in the zod schemas) |
 | `src/catalog.ts` | `CatalogClient`: cached fetch of `catalog.json` and text resources, sends `USER_AGENT` |
-| `src/worker.ts` | Cloudflare Worker entry: `/`, `/health`, `POST /mcp`, CORS |
+| `src/worker.ts` | Cloudflare Worker entry: `/` (JSON summary; browsers sending `Accept: text/html` get a 301 to `https://awesome-aeco.org/ai/`), `/health`, `POST /mcp`, CORS |
 | `src/stdio.ts` | npm `bin` entry |
 | `server.json` | MCP registry metadata (description ≤ 100 chars) |
 | `tests/` | vitest: `query.test.ts`, `mcp.test.ts` |

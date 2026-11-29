@@ -167,6 +167,14 @@ describe("Cloudflare Worker entrypoint", () => {
     expect(infoRes.status).toBe(200);
     const info = (await infoRes.json()) as { mcp_endpoint: string };
     expect(info.mcp_endpoint).toBe("https://example.com/mcp");
+    expect(infoRes.headers.get("Vary")).toBe("Accept");
+
+    const browserRes = await worker.fetch(
+      new Request("https://example.com/", { headers: { Accept: "text/html,application/xhtml+xml" } }),
+      {}
+    );
+    expect(browserRes.status).toBe(301);
+    expect(browserRes.headers.get("Location")).toBe("https://awesome-aeco.org/ai/");
 
     const healthRes = await worker.fetch(
       new Request("https://example.com/health"),
