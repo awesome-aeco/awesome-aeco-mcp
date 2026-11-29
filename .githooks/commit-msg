@@ -1,0 +1,8 @@
+#!/bin/sh
+# Reject AI attribution in commit messages (see AGENTS.md).
+# Enable once per clone: git config core.hooksPath .githooks
+if grep -v '^#' "$1" | grep -qiE 'co-authored-by:.*(claude|anthropic|copilot|openai|chatgpt|codex|cursor|gemini|noreply@anthropic)|generated (with|by) .*(claude|ai|copilot|chatgpt|codex|cursor|gemini)|🤖'; then
+  echo "commit-msg: AI attribution is not allowed in this repo (see AGENTS.md)." >&2
+  echo "Remove the Co-Authored-By / 'Generated with' line and commit again." >&2
+  exit 1
+fi

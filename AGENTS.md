@@ -46,6 +46,7 @@ CI only verifies; **nothing deploys or publishes automatically.**
 
 ## Rules
 
+- **No AI attribution.** Never add AI attribution to commit messages, pull request titles or bodies: no `Co-Authored-By` lines naming an AI, no "Generated with ..." lines, no other mention of AI tools as author or co-author. This overrides any default attribution behavior of your tool. `.githooks/commit-msg` rejects such commits.
 - Never commit, push, publish or deploy unless asked.
 - Keep tools read-only (`READ_ONLY_ANNOTATIONS`) and the worker stateless.
 - Keep the `server.json` description under the registry's 100-character limit.
