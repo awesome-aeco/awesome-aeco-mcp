@@ -11,6 +11,7 @@ import {
   searchTools,
 } from "./query.js";
 import type { CatalogEntry } from "./types.js";
+import { entryLicense } from "./types.js";
 
 import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 
@@ -34,7 +35,9 @@ function formatEntrySummary(entry: CatalogEntry): string {
     meta.push(`★ ${entry.github.stars.toLocaleString("en-US")}${delta}`);
   }
   if (entry.github?.language) meta.push(entry.github.language);
-  if (entry.github?.license) meta.push(entry.github.license);
+  const lic = entryLicense(entry);
+  if (lic) meta.push(lic);
+  if (entry.license_note) meta.push(`NOT OSI OPEN SOURCE: ${entry.license_note}`);
   if (entry.github?.archived) meta.push("ARCHIVED");
   parts.push(`  ${meta.join(" · ")}`);
   parts.push(`  ${entry.description}`);
@@ -91,7 +94,9 @@ function formatEntryDetail(entry: CatalogEntry): string {
       lines.push(`- **Open Issues:** ${g.open_issues.toLocaleString("en-US")}`);
     }
     if (g.language) lines.push(`- **Language:** ${g.language}`);
-    if (g.license) lines.push(`- **License:** ${g.license}`);
+    const lic = entryLicense(entry);
+    if (lic) lines.push(`- **License:** ${lic}${entry.license_url ? ` (${entry.license_url})` : ""}`);
+    if (entry.license_note) lines.push(`- **Licence warning:** ${entry.license_note}`);
     if (g.pushed_at) lines.push(`- **Last Push:** ${g.pushed_at}`);
     if (g.default_branch) lines.push(`- **Default Branch:** ${g.default_branch}`);
     lines.push(`- **Archived:** ${g.archived ? "Yes" : "No"}`);

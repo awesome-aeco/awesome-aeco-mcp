@@ -1,3 +1,4 @@
+import { entryLicense } from "./types.js";
 import type {
   Catalog,
   CatalogEntry,
@@ -142,7 +143,7 @@ export function searchTools(
     }
 
     if (licNorm) {
-      const entryLic = normalize(entry.github?.license);
+      const entryLic = normalize(entryLicense(entry));
       if (!entryLic || !entryLic.includes(licNorm)) continue;
     }
 
@@ -253,7 +254,7 @@ export function listTags(catalog: Catalog): {
     if (lang) {
       langCounts.set(lang, (langCounts.get(lang) ?? 0) + 1);
     }
-    const lic = entry.github?.license;
+    const lic = entryLicense(entry);
     if (lic) {
       licCounts.set(lic, (licCounts.get(lic) ?? 0) + 1);
     }
@@ -381,7 +382,7 @@ export function checkBeforeBuilding(
 
   for (const item of active) {
     const entryLang = normalize(item.entry.github?.language);
-    const entryLic = normalize(item.entry.github?.license);
+    const entryLic = normalize(entryLicense(item.entry));
     const langOk = !langNorm || entryLang === langNorm;
     const licOk = !licNorm || entryLic.includes(licNorm);
 

@@ -168,6 +168,27 @@ describe("query helpers", () => {
     expect(res.results[0].id).toBe("idfkit-mcp");
   });
 
+  it("prefers the schema-2 resolved licence over github.license", () => {
+    const entry = SAMPLE_CATALOG.entries.find((e) => e.id === "ladybug")!;
+    const curated: Catalog = {
+      ...SAMPLE_CATALOG,
+      entries: SAMPLE_CATALOG.entries.map((e) =>
+        e.id === entry.id
+          ? { ...e, license: "Non-commercial (test)", license_spdx: null, license_url: null, license_note: "Not OSI." }
+          : e
+      ),
+    };
+    const taxonomy = listTags(curated);
+    expect(taxonomy.licenses.find((l) => l.tag === "Non-commercial (test)")?.count).toBe(1);
+    expect(searchTools(curated, { license: "non-commercial" }).results.map((r) => r.id)).toEqual(["ladybug"]);
+    // An explicit null licence (schema 2, nothing known) must not fall back to github.license.
+    const unknown: Catalog = {
+      ...SAMPLE_CATALOG,
+      entries: SAMPLE_CATALOG.entries.map((e) => (e.id === entry.id ? { ...e, license: null } : e)),
+    };
+    expect(searchTools(unknown, { license: entry.github!.license! }).results.map((r) => r.id)).not.toContain("ladybug");
+  });
+
   it("resolves tools by id, name, repo, or partial match", () => {
     expect(getTool(SAMPLE_CATALOG, "ifcopenshell")?.name).toBe("IfcOpenShell");
     expect(getTool(SAMPLE_CATALOG, "IfcOpenShell/IfcOpenShell")?.id).toBe(

@@ -45,6 +45,10 @@ CI only verifies; **nothing deploys or publishes automatically.**
 - Review (Nov 2026) found no other issues: inputs are schema-bounded and clamped, CORS and 405 handling are in place, 17 tests pass.
 - The brand moved to the "Maker Blueprint" identity (see Awesome-AECO `AGENTS.md`). This server ships no brand assets; its icons point to `https://awesome-aeco.org/brand/icon.svg` and `icon.png` on the website.
 
+## Licences
+
+Use `entryLicense(entry)` from `src/types.ts` for every licence display or filter. It prefers the catalog schema 2 `license` field (curated overrides from Awesome-AECO) and falls back to `github.license`. Tools print `entry.license_note` as a warning, so agents are told when an entry is proprietary, non-commercial or source-available rather than OSI open source.
+
 ## Rules
 
 - **No AI attribution.** Never add AI attribution to commit messages, pull request titles or bodies: no `Co-Authored-By` lines naming an AI, no "Generated with ..." lines, no other mention of AI tools as author or co-author. This overrides any default attribution behavior of your tool. `.githooks/commit-msg` rejects such commits.

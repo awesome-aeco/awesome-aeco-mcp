@@ -26,6 +26,22 @@ export interface CatalogEntry {
   tags: string[];
   github: GitHubMetadata | null;
   is_new: boolean;
+  /** Catalog schema 2: sub-folder of github_repo when the project lives inside a larger repository. */
+  github_subpath?: string | null;
+  /** Catalog schema 2: resolved licence (curated override, else GitHub's SPDX detection). */
+  license?: string | null;
+  license_spdx?: string | null;
+  /** Catalog schema 2: the project's own licence file. */
+  license_url?: string | null;
+  /** Catalog schema 2: set when the terms are not OSI open source (proprietary, non-commercial, BSL) or are mixed. */
+  license_note?: string | null;
+}
+
+/** Licence label for an entry: schema 2 `license` first, then the older `github.license`. */
+export function entryLicense(entry: CatalogEntry): string | null {
+  if (entry.license !== undefined) return entry.license ?? null;
+  const gh = entry.github?.license;
+  return gh && gh !== "NOASSERTION" ? gh : null;
 }
 
 export interface CatalogStats {
