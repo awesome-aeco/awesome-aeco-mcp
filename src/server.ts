@@ -4,13 +4,15 @@ import { CatalogClient } from "./catalog.js";
 import {
   checkBeforeBuilding,
   draftSubmission,
+  findSampleFiles,
+  getSampleFile,
   getMovers,
   getTool,
   listCategories,
   listTags,
   searchTools,
 } from "./query.js";
-import type { CatalogEntry } from "./types.js";
+import type { CatalogEntry, SampleFile } from "./types.js";
 import { entryLicense } from "./types.js";
 
 import { SERVER_NAME, SERVER_VERSION } from "./version.js";
@@ -105,6 +107,97 @@ function formatEntryDetail(entry: CatalogEntry): string {
     }
   }
 
+  return lines.join("\n");
+}
+
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function sampleTerms(f: SampleFile): string {
+  if (f.licence.startsWith("LicenseRef-")) {
+    return `${f.licence}: free to use and modify with the credit line (custom terms, see ${f.url_landing}); download from the origin rather than redistributing copies`;
+  }
+  return f.derivatives_ok
+    ? `${f.licence}: may be modified and redistributed with the credit line`
+    : `${f.licence}: USE UNMODIFIED ONLY; do not commit or publish edited copies`;
+}
+
+function formatSampleSummary(f: SampleFile): string {
+  const meta = [
+    `${f.format.toUpperCase()}${f.schema ? ` ${f.schema}` : ""}`,
+    f.discipline,
+    formatBytes(f.bytes),
+    sampleTerms(f),
+  ];
+  if (f.expected_result) meta.push(`expected validation result: ${f.expected_result}`);
+  return [
+    `- **${f.name}** (\`${f.id}\`)`,
+    `  ${meta.join(" · ")}`,
+    `  Download: ${f.url_pinned}`,
+    `  SHA-256: ${f.sha256}`,
+    `  Credit: ${f.attribution}`,
+  ].join("\n");
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+function formatSampleDetail(f: SampleFile): string {
+  const filename = f.path.split("/").pop() ?? `${f.id}.${f.format}`;
+  const lines = [
+    `# ${f.name}`,
+    "",
+    `- **ID:** \`${f.id}\``,
+    `- **Format:** ${f.format.toUpperCase()}${f.schema ? ` (${f.schema})` : ""}`,
+    `- **Discipline:** ${f.discipline}`,
+    `- **Size:** ${formatBytes(f.bytes)} (${f.bytes} bytes)`,
+    `- **Licence:** ${sampleTerms(f)}`,
+    `- **Commercial use:** ${f.commercial_ok ? "allowed" : "not allowed"}`,
+  ];
+  if (f.expected_result) lines.push(`- **Expected validation result:** ${f.expected_result}`);
+  lines.push(
+    `- **Origin:** ${f.url_landing}`,
+    `- **Pinned to:** ${f.repository} @ ${f.commit}`,
+    `- **Download:** ${f.url_pinned}`,
+    `- **SHA-256:** ${f.sha256}`,
+    `- **Last verified:** ${f.verified_at}`,
+    "",
+    "## Credit line (put it in your README, test fixtures or docs)",
+    "",
+    f.attribution,
+  );
+  if (f.note) lines.push("", `Note: ${f.note}`);
+  lines.push(
+    "",
+    "## Download and verify (shell)",
+    "",
+    "```sh",
+    `curl -L -o ${shellQuote(filename)} ${shellQuote(f.url_pinned)}`,
+    `echo ${shellQuote(`${f.sha256}  ${filename}`)} | shasum -a 256 -c -`,
+    "```",
+    "",
+    "## Download and verify (Python)",
+    "",
+    "```python",
+    "import hashlib, urllib.request",
+    "",
+    `url = ${JSON.stringify(f.url_pinned)}`,
+    "data = urllib.request.urlopen(url).read()",
+    `assert hashlib.sha256(data).hexdigest() == ${JSON.stringify(f.sha256)}, "checksum mismatch"`,
+    `open(${JSON.stringify(filename)}, "wb").write(data)`,
+    "```",
+  );
+  if (!f.derivatives_ok) {
+    lines.push(
+      "",
+      "This file is licensed CC BY-ND: download and run it as-is, but never commit or publish a modified copy. Use a tier A sample (find_sample_files with editable: true) when the task needs an edited file."
+    );
+  }
   return lines.join("\n");
 }
 
@@ -660,6 +753,138 @@ export function createAwesomeAecoServer(
                 "call `list_categories` to pick the best existing category, and call `draft_submission` to check for duplicates and generate both the 1-click pre-filled GitHub Issue Form URL and the 3-line Markdown entry.",
             },
           },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "find_sample_files",
+    {
+      title: "Find AECO Sample Files",
+      description:
+        "Find licence-checked sample IFC, IDS and BCF files for testing, tutorials or demos instead of downloading random models from GitHub. Each result has a download URL pinned to a commit, a SHA-256 checksum, the licence terms (whether edits are allowed) and the exact credit line. Filter by format, schema version (IFC2X3, IFC4, IFC4X3), discipline, size, editability, or expected validation result (pass/fail test cases).",
+      inputSchema: {
+        query: z
+          .string()
+          .optional()
+          .describe("Free-text words matched against name, path and credit (e.g. 'duplex', 'bridge', 'wooden windows')."),
+        format: z
+          .string()
+          .optional()
+          .describe("File format: 'ifc', 'ids' or 'bcf'."),
+        schema: z
+          .string()
+          .optional()
+          .describe("Schema version prefix, e.g. 'IFC2X3', 'IFC4', 'IFC4X3', 'IDS 1.0', 'BCF 3.0'."),
+        discipline: z
+          .string()
+          .optional()
+          .describe("One of 'arch', 'struct', 'mep', 'infra', 'test'."),
+        max_bytes: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe("Only files up to this size in bytes (e.g. 500000 for small CI fixtures)."),
+        editable: z
+          .boolean()
+          .optional()
+          .describe("true: only files you may modify (CC BY, MIT). false: only no-derivatives test files. Omit for both."),
+        expected_result: z
+          .enum(["pass", "fail"])
+          .optional()
+          .describe("Only validation test files expected to pass or fail."),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(30)
+          .optional()
+          .default(10)
+          .describe("Maximum number of files to return (1–30, default: 10). Smallest files first."),
+      },
+      annotations: {
+        ...READ_ONLY_ANNOTATIONS,
+        title: "Find AECO Sample Files",
+      },
+    },
+    async (args) => {
+      const manifest = await client.getSamples();
+      const result = findSampleFiles(manifest, args);
+
+      if (result.results.length === 0) {
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                "No sample file matches these filters. Try fewer filters, or see https://awesome-aeco.org/samples/ for the full list. " +
+                "If an openly licensed file you need is missing, suggest it at https://github.com/awesome-aeco/Awesome-AECO/issues/new?template=suggest-resource.yml with a link to its licence.",
+            },
+          ],
+        };
+      }
+
+      const header =
+        `Found ${result.total_matches} sample files (showing ${result.returned}, manifest ${result.generated}). ` +
+        "Download from the pinned URL, check the SHA-256, and copy the credit line into your README or test fixtures. Call get_sample_file for ready-to-run download code.\n";
+      return {
+        content: [
+          { type: "text", text: `${header}\n${result.results.map(formatSampleSummary).join("\n\n")}` },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "get_sample_file",
+    {
+      title: "Get AECO Sample File",
+      description:
+        "Get one sample file by id (from find_sample_files): licence terms, credit line, pinned download URL, SHA-256, and shell and Python snippets that download the file and verify its checksum.",
+      inputSchema: {
+        id: z
+          .string()
+          .min(1)
+          .describe("Sample file id, e.g. 'kit-ac20-fzk-haus' or 'bsi-simple-scene-ifc4x3-architecture'."),
+      },
+      annotations: {
+        ...READ_ONLY_ANNOTATIONS,
+        title: "Get AECO Sample File",
+      },
+    },
+    async ({ id }) => {
+      const manifest = await client.getSamples();
+      const file = getSampleFile(manifest, id);
+      if (!file) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `No sample file with id "${id}". Call \`find_sample_files\` to list available ids.`,
+            },
+          ],
+        };
+      }
+      return { content: [{ type: "text", text: formatSampleDetail(file) }] };
+    }
+  );
+
+  server.registerResource(
+    "samples-manifest",
+    "awesome-aeco://samples/manifest",
+    {
+      title: "Awesome AECO Sample Files Manifest",
+      description:
+        "samples.json: every licence-checked sample file with pinned URL, SHA-256, schema, licence tier and credit line.",
+      mimeType: "application/json",
+    },
+    async (uri) => {
+      const manifest = await client.getSamples();
+      return {
+        contents: [
+          { uri: uri.href, mimeType: "application/json", text: JSON.stringify(manifest, null, 2) },
         ],
       };
     }

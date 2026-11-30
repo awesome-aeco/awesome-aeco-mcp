@@ -14,9 +14,9 @@ Guidance for AI coding agents working on the **Awesome AECO MCP server**: npm pa
 | File | Purpose |
 | --- | --- |
 | `src/version.ts` | `SERVER_NAME`, `SERVER_VERSION`, `USER_AGENT`: the only place the runtime version lives |
-| `src/server.ts` | Tool, prompt and resource registration (7 tools, 2 prompts, 2 skill resources); re-exports name/version |
-| `src/query.ts` | Search, filtering, `check_before_building`, `draft_submission` logic (limits are clamped here as well as in the zod schemas) |
-| `src/catalog.ts` | `CatalogClient`: cached fetch of `catalog.json` and text resources, sends `USER_AGENT` |
+| `src/server.ts` | Tool, prompt and resource registration (9 tools, 2 prompts, 2 skill resources + the samples manifest); re-exports name/version |
+| `src/query.ts` | Search, filtering, `check_before_building`, `draft_submission`, `find_sample_files`/`get_sample_file` logic (limits are clamped here as well as in the zod schemas) |
+| `src/catalog.ts` | `CatalogClient`: cached fetch of `catalog.json`, `samples.json` (same folder as the catalog URL unless `samplesUrl` is set) and text resources, sends `USER_AGENT` |
 | `src/worker.ts` | Cloudflare Worker entry: `/` (JSON summary; browsers sending `Accept: text/html` get a 301 to `https://awesome-aeco.org/ai/`), `/health`, `POST /mcp`, CORS |
 | `src/stdio.ts` | npm `bin` entry |
 | `server.json` | MCP registry metadata (description ≤ 100 chars) |
@@ -39,11 +39,16 @@ CI only verifies; **nothing deploys or publishes automatically.**
 4. MCP registry, only after npm shows the new version: `mcp-publisher login github --token "$(gh auth token)"`, then `mcp-publisher publish`. The plain interactive `mcp-publisher login github` cannot read org roles and gets a 403 for the `io.github.awesome-aeco` namespace; the token must carry `read:org` (the `gh` CLI login has `admin:org`).
 5. GitHub release, on the commit that was published: `git tag -a vX.Y.Z <commit> -m "vX.Y.Z"`, `git push origin vX.Y.Z`, then `gh release create vX.Y.Z --verify-tag --latest --title "vX.Y.Z" --notes "..."`. Notes list what changed and the install links (npm, `https://mcp.awesome-aeco.org/mcp`, registry name); no AI attribution. The repo's Packages box stays empty by design: the package lives on npmjs.com, not GitHub Packages.
 
-## Status and open items (as of 2026-11-29)
+## Status and open items (as of 2026-11-30)
 
-- 0.2.1 is released everywhere (2026-11-29): the Worker at `mcp.awesome-aeco.org`, npm (`latest`), the MCP registry (`isLatest`) and a GitHub release (tag `v0.2.1` on `46c1125`). Earlier versions (0.1.0, 0.1.1, 0.2.0) have no tags or GitHub releases. It sends the current version in User-Agent headers (from `src/version.ts`), describes "240+" tools, and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`.
+- 0.3.0 (2026-11-30) adds `find_sample_files`, `get_sample_file` and the `awesome-aeco://samples/manifest` resource, reading `https://awesome-aeco.org/data/samples.json`.
+- 0.2.1 was released everywhere (2026-11-29): the Worker at `mcp.awesome-aeco.org`, npm (`latest`), the MCP registry (`isLatest`) and a GitHub release (tag `v0.2.1` on `46c1125`). Earlier versions (0.1.0, 0.1.1, 0.2.0) have no tags or GitHub releases. It sends the current version in User-Agent headers (from `src/version.ts`), describes "240+" tools, and adds `websiteUrl` and Maker Blueprint `icons` to both `server.json` and the server's `serverInfo`.
 - Review (Nov 2026) found no other issues: inputs are schema-bounded and clamped, CORS and 405 handling are in place, 17 tests pass.
 - The brand moved to the "Maker Blueprint" identity (see Awesome-AECO `AGENTS.md`). This server ships no brand assets; its icons point to `https://awesome-aeco.org/brand/icon.svg` and `icon.png` on the website.
+
+## Sample files
+
+`find_sample_files` and `get_sample_file` read Awesome-AECO `data/samples.json` (served at `https://awesome-aeco.org/data/samples.json`). Never return a URL that is not in the manifest. Tier B files (CC BY-ND) must be labelled "use unmodified only" in every result, and every result carries the credit line.
 
 ## Licences
 

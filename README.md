@@ -17,6 +17,8 @@ Backed by the live [`catalog.json`](https://awesome-aeco.org/data/catalog.json) 
 | `list_categories` | List all AECO categories with entry counts and top tags. |
 | `list_tags` | List available domain/standard tags, programming languages, and licenses with entry counts. |
 | `get_movers` | Get fastest-growing repositories (weekly star delta), newly added tools, and recently updated repositories. |
+| `find_sample_files` | Find licence-checked sample IFC, IDS and BCF files by `format`, `schema` (`IFC2X3`, `IFC4`, `IFC4X3`), `discipline`, `max_bytes`, `editable` and `expected_result` (pass/fail test cases). Each result has a commit-pinned download URL, SHA-256 and credit line. |
+| `get_sample_file` | Get one sample file by `id` with its licence terms, credit line and shell/Python snippets that download it and verify the checksum. |
 
 ## Prompts
 
@@ -25,12 +27,13 @@ Backed by the live [`catalog.json`](https://awesome-aeco.org/data/catalog.json) 
 | `find-or-build-aeco-tool` | One-click workflow for MCP clients (`/` menu) to check Awesome AECO before building a new AECO utility and draft a submission if you publish something new. |
 | `add-after-you-build` | Release-time workflow to inspect a newly built AECO repository, check for duplicates, and generate a 1-click submission link. |
 
-## Resources (Agent Skills)
+## Resources
 
 | URI | Description |
 | --- | --- |
 | `awesome-aeco://skills/awesome-aeco` | Check-before-you-build and catalog lookup skill instructions (`skills/awesome-aeco/SKILL.md`). |
 | `awesome-aeco://skills/add-after-you-build` | Release-time submission skill instructions (`skills/add-after-you-build/SKILL.md`). |
+| `awesome-aeco://samples/manifest` | The sample file manifest ([`samples.json`](https://awesome-aeco.org/data/samples.json)) as JSON. |
 
 ## Quick Start (Local stdio via `npx`)
 
@@ -49,7 +52,7 @@ Add to your MCP client configuration (Claude Desktop, Cursor, VS Code, Windsurf,
 
 ### Environment Variables
 
-- `AWESOME_AECO_CATALOG_URL`: Optional override for the catalog JSON URL (defaults to `https://awesome-aeco.org/data/catalog.json`).
+- `AWESOME_AECO_CATALOG_URL`: Optional override for the catalog JSON URL (defaults to `https://awesome-aeco.org/data/catalog.json`). The sample file manifest is read from `samples.json` in the same folder.
 
 ## Remote MCP (Cloudflare Worker)
 

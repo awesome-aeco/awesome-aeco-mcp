@@ -2,13 +2,63 @@ import { describe, expect, it } from "vitest";
 import {
   checkBeforeBuilding,
   draftSubmission,
+  findSampleFiles,
+  getSampleFile,
   getMovers,
   getTool,
   listCategories,
   listTags,
   searchTools,
 } from "../src/query.js";
-import type { Catalog } from "../src/types.js";
+import type { Catalog, SampleFile, SamplesManifest } from "../src/types.js";
+
+function sample(over: Partial<SampleFile> & Pick<SampleFile, "id" | "name" | "format">): SampleFile {
+  return {
+    source_entry: null,
+    repository: "https://github.com/example/samples",
+    commit: "0".repeat(40),
+    path: `${over.id}.${over.format}`,
+    url_pinned: `https://raw.githubusercontent.com/example/samples/${"0".repeat(40)}/${over.id}.${over.format}`,
+    url_landing: "https://github.com/example/samples",
+    schema: null,
+    discipline: "arch",
+    licence: "CC-BY-4.0",
+    tier: "A",
+    commercial_ok: true,
+    derivatives_ok: true,
+    attribution: "Example Ltd., CC BY 4.0.",
+    expected_result: null,
+    used_in: [],
+    note: null,
+    bytes: 1000,
+    sha256: "a".repeat(64),
+    verified_at: "2026-11-30",
+    ...over,
+  };
+}
+
+export const SAMPLE_SAMPLES: SamplesManifest = {
+  version: 1,
+  description: "Test manifest",
+  generated: "2026-11-30",
+  files: [
+    sample({ id: "fzk-haus", name: "AC20-FZK-Haus", format: "ifc", schema: "IFC4", bytes: 2570803 }),
+    sample({ id: "simple-ifc4x3", name: "Simple-Scene Architecture (IFC4.3)", format: "ifc", schema: "IFC4X3_ADD2", bytes: 141965 }),
+    sample({ id: "duplex-mep", name: "Duplex Apartment MEP", format: "ifc", schema: "IFC2X3", discipline: "mep", bytes: 17871432 }),
+    sample({
+      id: "ids-pass",
+      name: "IDS test case: entity pass",
+      format: "ids",
+      schema: "IDS 1.0",
+      discipline: "test",
+      licence: "CC-BY-ND-4.0",
+      tier: "B",
+      derivatives_ok: false,
+      expected_result: "pass",
+      bytes: 955,
+    }),
+  ],
+};
 
 export const SAMPLE_CATALOG: Catalog = {
   schema_version: 1,
@@ -264,5 +314,38 @@ describe("query helpers", () => {
     expect(fresh.markdown_entry).toBe(
       "- **NewAecoTool**\n  Open-source IFC checker for web apps.\n  *Website: [newaeco.dev](https://www.newaeco.dev/) · GitHub: [acme/new-aeco-tool](https://github.com/acme/new-aeco-tool)*"
     );
+  });
+});
+
+describe("sample file helpers", () => {
+  it("filters by format, schema, discipline, size and editability", () => {
+    expect(findSampleFiles(SAMPLE_SAMPLES, { format: "IFC" }).total_matches).toBe(3);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { schema: "ifc4.3" }).results.map((f) => f.id)).toEqual(["simple-ifc4x3"]);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { schema: "IFC4" }).results.map((f) => f.id)).toEqual(["fzk-haus"]);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { schema: "IFC4X3_ADD2" }).results.map((f) => f.id)).toEqual(["simple-ifc4x3"]);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { schema: "IDS 1.0" }).results.map((f) => f.id)).toEqual(["ids-pass"]);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { discipline: "MEP" }).results[0].id).toBe("duplex-mep");
+    expect(findSampleFiles(SAMPLE_SAMPLES, { max_bytes: 200000 }).results.map((f) => f.id)).toEqual([
+      "ids-pass",
+      "simple-ifc4x3",
+    ]);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { editable: false }).results.map((f) => f.id)).toEqual(["ids-pass"]);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { expected_result: "pass" }).total_matches).toBe(1);
+    expect(findSampleFiles(SAMPLE_SAMPLES, { query: "duplex mep" }).results[0].id).toBe("duplex-mep");
+    expect(findSampleFiles(SAMPLE_SAMPLES, { query: "nothing-like-this" }).total_matches).toBe(0);
+  });
+
+  it("returns smallest files first and clamps the limit", () => {
+    const res = findSampleFiles(SAMPLE_SAMPLES, { limit: 2 });
+    expect(res.total_matches).toBe(4);
+    expect(res.returned).toBe(2);
+    expect(res.results[0].id).toBe("ids-pass");
+    expect(findSampleFiles(SAMPLE_SAMPLES, { limit: 999 }).returned).toBe(4);
+  });
+
+  it("resolves a sample by id or name", () => {
+    expect(getSampleFile(SAMPLE_SAMPLES, "FZK-HAUS")?.name).toBe("AC20-FZK-Haus");
+    expect(getSampleFile(SAMPLE_SAMPLES, "Duplex Apartment MEP")?.id).toBe("duplex-mep");
+    expect(getSampleFile(SAMPLE_SAMPLES, "missing")).toBeNull();
   });
 });

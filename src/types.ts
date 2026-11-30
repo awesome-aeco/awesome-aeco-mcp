@@ -138,3 +138,55 @@ export interface DraftSubmissionResult {
   markdown_entry: string;
   warnings: string[];
 }
+
+/** One record of Awesome-AECO `data/samples.json`: a sample file pinned to a commit at its origin. */
+export interface SampleFile {
+  id: string;
+  name: string;
+  source_entry: string | null;
+  repository: string;
+  commit: string;
+  path: string;
+  url_pinned: string;
+  url_landing: string;
+  format: string;
+  schema: string | null;
+  discipline: string;
+  licence: string;
+  /** "A": may be modified with credit. "B": CC BY-ND, use unmodified only. */
+  tier: "A" | "B";
+  commercial_ok: boolean;
+  derivatives_ok: boolean;
+  attribution: string;
+  expected_result: "pass" | "fail" | null;
+  used_in: string[];
+  note: string | null;
+  bytes: number;
+  sha256: string;
+  verified_at: string;
+}
+
+export interface SamplesManifest {
+  version: number;
+  description: string;
+  generated: string;
+  files: SampleFile[];
+}
+
+export interface FindSampleFilesOptions {
+  query?: string;
+  format?: string;
+  schema?: string;
+  discipline?: string;
+  max_bytes?: number;
+  editable?: boolean;
+  expected_result?: "pass" | "fail";
+  limit?: number;
+}
+
+export interface FindSampleFilesResult {
+  generated: string;
+  total_matches: number;
+  returned: number;
+  results: SampleFile[];
+}

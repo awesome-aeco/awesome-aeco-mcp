@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CatalogClient } from "../src/catalog.js";
 import { createAwesomeAecoServer } from "../src/server.js";
 import worker from "../src/worker.js";
-import { SAMPLE_CATALOG } from "./query.test.js";
+import { SAMPLE_CATALOG, SAMPLE_SAMPLES } from "./query.test.js";
 
 function createMockFetch(): typeof fetch {
   return (async (input: RequestInfo | URL) => {
@@ -15,6 +15,12 @@ function createMockFetch(): typeof fetch {
         headers: { "Content-Type": "text/markdown" },
       });
     }
+    if (url.endsWith("/samples.json")) {
+      return new Response(JSON.stringify(SAMPLE_SAMPLES), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     return new Response(JSON.stringify(SAMPLE_CATALOG), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -23,7 +29,7 @@ function createMockFetch(): typeof fetch {
 }
 
 describe("MCP server tools (InMemoryTransport)", () => {
-  it("lists all 5 tools and executes them", async () => {
+  it("lists all tools and executes them", async () => {
     const catalogClient = new CatalogClient({ fetchImpl: createMockFetch() });
     const server = createAwesomeAecoServer(catalogClient);
     const [clientTransport, serverTransport] =
@@ -38,7 +44,9 @@ describe("MCP server tools (InMemoryTransport)", () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       "check_before_building",
       "draft_submission",
+      "find_sample_files",
       "get_movers",
+      "get_sample_file",
       "get_tool",
       "list_categories",
       "list_tags",
@@ -142,6 +150,7 @@ describe("MCP server tools (InMemoryTransport)", () => {
 
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual([
+      "awesome-aeco://samples/manifest",
       "awesome-aeco://skills/add-after-you-build",
       "awesome-aeco://skills/awesome-aeco",
     ]);
@@ -156,8 +165,43 @@ describe("MCP server tools (InMemoryTransport)", () => {
       "skills/add-after-you-build/SKILL.md"
     );
 
+    const findRes = await client.callTool({
+      name: "find_sample_files",
+      arguments: { format: "ifc", schema: "IFC4X3" },
+    });
+    const findText = (findRes.content as Array<{ text: string }>)[0].text;
+    expect(findText).toContain("simple-ifc4x3");
+    expect(findText).toContain("SHA-256");
+    expect(findText).not.toContain("fzk-haus");
+
+    const ndRes = await client.callTool({ name: "find_sample_files", arguments: { editable: false } });
+    expect((ndRes.content as Array<{ text: string }>)[0].text).toContain("USE UNMODIFIED ONLY");
+
+    const noneRes = await client.callTool({ name: "find_sample_files", arguments: { query: "zzz-nothing" } });
+    expect((noneRes.content as Array<{ text: string }>)[0].text).toContain("No sample file matches");
+
+    const getRes = await client.callTool({ name: "get_sample_file", arguments: { id: "fzk-haus" } });
+    const getText = (getRes.content as Array<{ text: string }>)[0].text;
+    expect(getText).toContain("shasum -a 256 -c -");
+    expect(getText).toContain("hashlib.sha256");
+    expect(getText).toContain("Example Ltd., CC BY 4.0.");
+
+    const missingRes = await client.callTool({ name: "get_sample_file", arguments: { id: "nope" } });
+    expect((missingRes.content as Array<{ text: string }>)[0].text).toContain("No sample file with id");
+
+    const manifestRes = await client.readResource({ uri: "awesome-aeco://samples/manifest" });
+    expect(manifestRes.contents[0]).toMatchObject({ mimeType: "application/json" });
+    expect(JSON.parse((manifestRes.contents[0] as { text: string }).text).files).toHaveLength(4);
+
     await client.close();
     await server.close();
+  });
+
+  it("derives the samples URL from the catalog URL", () => {
+    expect(new CatalogClient({ catalogUrl: "https://example.org/data/catalog.json" }).samplesUrl).toBe(
+      "https://example.org/data/samples.json"
+    );
+    expect(new CatalogClient().samplesUrl).toBe("https://awesome-aeco.org/data/samples.json");
   });
 });
 
@@ -241,6 +285,6 @@ describe("Cloudflare Worker entrypoint", () => {
     const listJson = (await listRes.json()) as {
       result: { tools: Array<{ name: string }> };
     };
-    expect(listJson.result.tools).toHaveLength(7);
+    expect(listJson.result.tools).toHaveLength(9);
   });
 });

@@ -7,9 +7,13 @@ import type {
   CheckBeforeBuildingResult,
   DraftSubmissionOptions,
   DraftSubmissionResult,
+  FindSampleFilesOptions,
+  FindSampleFilesResult,
   MoversOptions,
   MoversResult,
   SearchToolsOptions,
+  SamplesManifest,
+  SampleFile,
   SearchToolsResult,
   TagSummary,
 } from "./types.js";
@@ -502,4 +506,66 @@ export function draftSubmission(
     markdown_entry,
     warnings,
   };
+}
+
+/** Normalise schema names so "IFC4.3", "ifc4x3" and "IFC4X3_ADD2" share the prefix "ifc4x3". */
+function normalizeSchema(value: string | null | undefined): string {
+  return normalize(value).replace("4.3", "4x3").replace(/[\s._-]/g, "");
+}
+
+/** Prefix match that stops at a version boundary, so "IFC4" does not match "IFC4X3_ADD2". */
+function schemaMatches(fileSchema: string | null, wanted: string): boolean {
+  const have = normalizeSchema(fileSchema);
+  if (!have.startsWith(wanted)) return false;
+  const next = have.charAt(wanted.length);
+  return next === "" || !/[0-9x]/.test(next);
+}
+
+/**
+ * Filter the sample file manifest. Every condition must match; `query` matches all of its words
+ * against id, name, path, schema, discipline and attribution.
+ */
+export function findSampleFiles(
+  manifest: SamplesManifest,
+  options: FindSampleFilesOptions = {}
+): FindSampleFilesResult {
+  const limit = Math.min(Math.max(options.limit ?? 10, 1), 30);
+  const words = tokenize(options.query ?? "");
+  const format = normalize(options.format);
+  const schema = normalizeSchema(options.schema);
+  const discipline = normalize(options.discipline);
+
+  const matches = manifest.files.filter((f) => {
+    if (format && normalize(f.format) !== format) return false;
+    if (schema && !schemaMatches(f.schema, schema)) return false;
+    if (discipline && normalize(f.discipline) !== discipline) return false;
+    if (options.max_bytes !== undefined && f.bytes > options.max_bytes) return false;
+    if (options.editable !== undefined && f.derivatives_ok !== options.editable) return false;
+    if (options.expected_result && f.expected_result !== options.expected_result) return false;
+    if (words.length > 0) {
+      const hay = normalize(
+        [f.id, f.name, f.path, f.format, f.schema, f.discipline, f.attribution, f.used_in.join(" ")].join(" ")
+      );
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  });
+
+  matches.sort((a, b) => a.bytes - b.bytes);
+  const results = matches.slice(0, limit);
+  return {
+    generated: manifest.generated,
+    total_matches: matches.length,
+    returned: results.length,
+    results,
+  };
+}
+
+export function getSampleFile(manifest: SamplesManifest, id: string): SampleFile | null {
+  const key = normalize(id);
+  return (
+    manifest.files.find((f) => normalize(f.id) === key) ??
+    manifest.files.find((f) => normalize(f.name) === key) ??
+    null
+  );
 }
