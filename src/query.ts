@@ -105,6 +105,19 @@ function compareByRecent(a: CatalogEntry, b: CatalogEntry): number {
   return compareByStars(a, b);
 }
 
+function matchesExactOrPrefix(values: string[] | undefined, target: string): boolean {
+  if (!values || values.length === 0) return false;
+  return values.some((v) => {
+    const n = normalize(v);
+    return n === target || n.startsWith(target);
+  });
+}
+
+function matchesExact(values: string[] | undefined, target: string): boolean {
+  if (!values || values.length === 0) return false;
+  return values.some((v) => normalize(v) === target);
+}
+
 export function searchTools(
   catalog: Catalog,
   options: SearchToolsOptions = {}
@@ -115,6 +128,14 @@ export function searchTools(
     tag,
     language,
     license,
+    form_factor,
+    capability,
+    reads_format,
+    writes_format,
+    os,
+    extends_host,
+    discipline,
+    lifecycle_stage,
     exclude_archived = true,
     sort,
     limit = 20,
@@ -126,6 +147,14 @@ export function searchTools(
   const tagNorm = normalize(tag);
   const langNorm = normalize(language);
   const licNorm = normalize(license);
+  const formNorm = normalize(form_factor);
+  const capNorm = normalize(capability);
+  const readsNorm = normalize(reads_format);
+  const writesNorm = normalize(writes_format);
+  const osNorm = normalize(os);
+  const hostNorm = normalize(extends_host);
+  const discNorm = normalize(discipline);
+  const stageNorm = normalize(lifecycle_stage);
 
   const scored: Array<{ entry: CatalogEntry; score: number }> = [];
 
@@ -143,13 +172,36 @@ export function searchTools(
 
     if (langNorm) {
       const entryLang = normalize(entry.github?.language);
-      if (!entryLang || entryLang !== langNorm) continue;
+      const profileLangs = entry.profile?.system?.programming_languages ?? [];
+      const matchesLang =
+        (entryLang && entryLang === langNorm) ||
+        profileLangs.some((l) => normalize(l) === langNorm);
+      if (!matchesLang) continue;
     }
 
     if (licNorm) {
       const entryLic = normalize(entryLicense(entry));
       if (!entryLic || !entryLic.includes(licNorm)) continue;
     }
+
+    const profile = entry.profile;
+    if (formNorm && !matchesExact(profile?.system?.form_factor, formNorm)) continue;
+    if (capNorm && !matchesExactOrPrefix(profile?.features?.capabilities, capNorm)) continue;
+    if (readsNorm && !matchesExactOrPrefix(profile?.io?.reads, readsNorm)) continue;
+    if (writesNorm && !matchesExactOrPrefix(profile?.io?.writes, writesNorm)) continue;
+    if (osNorm) {
+      const osValues = profile?.requirements?.os ?? [];
+      const matchesOs =
+        matchesExact(osValues, osNorm) ||
+        (osNorm !== "web" && matchesExact(osValues, "cross-platform"));
+      if (!matchesOs) continue;
+    }
+    if (hostNorm) {
+      const hosts = profile?.system?.extends ?? [];
+      if (!hosts.some((h) => normalize(h.host).includes(hostNorm))) continue;
+    }
+    if (discNorm && !matchesExact(profile?.domain?.aeco?.disciplines, discNorm)) continue;
+    if (stageNorm && !matchesExact(profile?.domain?.aeco?.lifecycle_stages, stageNorm)) continue;
 
     const score = qNorm ? scoreEntry(entry, qNorm) : 0;
     if (qNorm && score === 0) continue;

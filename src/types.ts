@@ -15,6 +15,57 @@ export interface GitHubMetadata {
   stars_delta: number | null;
 }
 
+export interface ToolProfileHostExtension {
+  host: string;
+  versions?: string | null;
+}
+
+export interface ToolProfile {
+  source?: "local" | "upstream" | "merged" | string;
+  system?: {
+    form_factor?: string[];
+    deployment?: string[];
+    architecture_notes?: string | null;
+    programming_languages?: string[];
+    interfaces?: string[];
+    extends?: ToolProfileHostExtension[];
+    integrates_with?: string[];
+  };
+  requirements?: {
+    os?: string[];
+    runtimes?: string[];
+    hardware?: {
+      gpu_required?: boolean | null;
+      min_ram_gb?: number | null;
+      notes?: string | null;
+    };
+    external_dependencies?: string[];
+  };
+  features?: {
+    capabilities?: string[];
+    highlights?: string[];
+  };
+  io?: {
+    reads?: string[];
+    writes?: string[];
+    validates?: string[];
+  };
+  domain?: {
+    aeco?: {
+      category?: string | null;
+      disciplines?: string[];
+      lifecycle_stages?: string[];
+      bim_dimensions?: string[];
+      openbim_standards?: string[];
+    };
+  };
+  provenance?: {
+    status?: string | null;
+    last_verified?: string | null;
+    enrichment_source?: string | null;
+  };
+}
+
 export interface CatalogEntry {
   id: string;
   name: string;
@@ -35,6 +86,8 @@ export interface CatalogEntry {
   license_url?: string | null;
   /** Catalog schema 2: set when the terms are not OSI open source (proprietary, non-commercial, BSL) or are mixed. */
   license_note?: string | null;
+  /** Catalog schema 3: optional structured tool profile (AECO Tool Schema v0.1). */
+  profile?: ToolProfile | null;
 }
 
 /** Licence label for an entry: schema 2 `license` first, then the older `github.license`. */
@@ -50,11 +103,13 @@ export interface CatalogStats {
   github_repos: number;
   enriched_repos: number;
   archived_repos: number;
+  profiled_entries?: number;
   fetch_errors: number;
 }
 
 export interface Catalog {
   schema_version: number;
+  tool_schema?: string;
   generated_at: string;
   source: string;
   license: string;
@@ -71,6 +126,14 @@ export interface SearchToolsOptions {
   tag?: string;
   language?: string;
   license?: string;
+  form_factor?: string;
+  capability?: string;
+  reads_format?: string;
+  writes_format?: string;
+  os?: string;
+  extends_host?: string;
+  discipline?: string;
+  lifecycle_stage?: string;
   exclude_archived?: boolean;
   sort?: SortOrder;
   limit?: number;

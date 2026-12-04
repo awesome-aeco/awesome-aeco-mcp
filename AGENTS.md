@@ -6,7 +6,8 @@ Guidance for AI coding agents working on the **Awesome AECO MCP server**: npm pa
 
 | Repo | Role |
 | --- | --- |
-| [`awesome-aeco/Awesome-AECO`](https://github.com/awesome-aeco/Awesome-AECO) | Source list, `data/catalog.json`, agent skills (`skills/*/SKILL.md`, served by this server as resources) |
+| [`awesome-aeco/Awesome-AECO`](https://github.com/awesome-aeco/Awesome-AECO) | Source list, `data/catalog.json` (schema v3), `data/profiles/`, agent skills (`skills/*/SKILL.md`, served by this server as resources) |
+| [`awesome-aeco/aeco-tool-schema`](https://github.com/awesome-aeco/aeco-tool-schema) | Open JSON Schema (Draft 2020-12), JSON-LD `@context`, and controlled vocabularies defining the `entry.profile` structure filtered by `search_tools` and rendered by `get_tool` |
 | [`awesome-aeco/awesome-aeco.github.io`](https://github.com/awesome-aeco/awesome-aeco.github.io) | Website; publishes `https://awesome-aeco.org/data/catalog.json`, which this server reads (`DEFAULT_CATALOG_URL`, `CATALOG_URL` in `wrangler.jsonc`) |
 
 ## Layout

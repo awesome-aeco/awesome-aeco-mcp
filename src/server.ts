@@ -107,6 +107,55 @@ function formatEntryDetail(entry: CatalogEntry): string {
     }
   }
 
+  if (entry.profile) {
+    const p = entry.profile;
+    lines.push("");
+    lines.push("## Structured Profile");
+    if (p.system?.form_factor?.length) {
+      lines.push(`- **Form Factor:** ${p.system.form_factor.join(", ")}`);
+    }
+    if (p.system?.deployment?.length) {
+      lines.push(`- **Deployment:** ${p.system.deployment.join(", ")}`);
+    }
+    if (p.system?.interfaces?.length) {
+      lines.push(`- **Interfaces:** ${p.system.interfaces.join(", ")}`);
+    }
+    if (p.system?.extends?.length) {
+      const hosts = p.system.extends.map((h) => (h.versions ? `${h.host} (${h.versions})` : h.host));
+      lines.push(`- **Extends:** ${hosts.join(", ")}`);
+    }
+    if (p.system?.architecture_notes) {
+      lines.push(`- **Architecture:** ${p.system.architecture_notes}`);
+    }
+    if (p.requirements?.os?.length) {
+      lines.push(`- **OS:** ${p.requirements.os.join(", ")}`);
+    }
+    if (p.requirements?.runtimes?.length) {
+      lines.push(`- **Runtimes:** ${p.requirements.runtimes.join(", ")}`);
+    }
+    if (p.features?.capabilities?.length) {
+      lines.push(`- **Capabilities:** ${p.features.capabilities.join(", ")}`);
+    }
+    if (p.io?.reads?.length) {
+      lines.push(`- **Reads Formats:** ${p.io.reads.join(", ")}`);
+    }
+    if (p.io?.writes?.length) {
+      lines.push(`- **Writes Formats:** ${p.io.writes.join(", ")}`);
+    }
+    if (p.io?.validates?.length) {
+      lines.push(`- **Validates Formats:** ${p.io.validates.join(", ")}`);
+    }
+    if (p.domain?.aeco?.disciplines?.length) {
+      lines.push(`- **Disciplines:** ${p.domain.aeco.disciplines.join(", ")}`);
+    }
+    if (p.domain?.aeco?.lifecycle_stages?.length) {
+      lines.push(`- **Lifecycle Stages:** ${p.domain.aeco.lifecycle_stages.join(", ")}`);
+    }
+    if (p.domain?.aeco?.bim_dimensions?.length) {
+      lines.push(`- **BIM Dimensions:** ${p.domain.aeco.bim_dimensions.join(", ")}`);
+    }
+  }
+
   return lines.join("\n");
 }
 
@@ -259,6 +308,54 @@ export function createAwesomeAecoServer(
           .optional()
           .describe(
             "Filter by SPDX license substring (case-insensitive, e.g. 'MIT', 'Apache-2.0', 'LGPL', 'GPL')."
+          ),
+        form_factor: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by form factor (e.g. 'library', 'plugin', 'cli', 'desktop-app', 'web-app', 'mcp-server')."
+          ),
+        capability: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by capability ID (e.g. 'geometry-kernel', 'ids-validation', 'energy-simulation', 'scripting-environment')."
+          ),
+        reads_format: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by input format (exact or prefix, e.g. 'IFC', 'IFC4.3', 'RVT', 'DWG', 'CityGML')."
+          ),
+        writes_format: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by output format (exact or prefix, e.g. 'IFC4', 'glTF', 'DXF', 'OBJ')."
+          ),
+        os: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by supported OS (e.g. 'windows', 'macos', 'linux', 'web')."
+          ),
+        extends_host: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled plugins/add-ins by host application substring (e.g. 'Revit', 'Rhino', 'Blender', 'QGIS')."
+          ),
+        discipline: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by AECO discipline (e.g. 'architecture', 'structural', 'mep', 'sustainability-energy', 'cross-discipline')."
+          ),
+        lifecycle_stage: z
+          .string()
+          .optional()
+          .describe(
+            "Filter profiled tools by lifecycle stage (e.g. 'concept-design', 'detailed-design', 'construction', 'operations')."
           ),
         exclude_archived: z
           .boolean()

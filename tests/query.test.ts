@@ -349,3 +349,102 @@ describe("sample file helpers", () => {
     expect(getSampleFile(SAMPLE_SAMPLES, "missing")).toBeNull();
   });
 });
+
+describe("structured tool profile filters", () => {
+  const PROFILED_CATALOG: Catalog = {
+    ...SAMPLE_CATALOG,
+    schema_version: 3,
+    tool_schema: "https://awesome-aeco.org/schemas/tool/v0.1.json",
+    entries: [
+      {
+        ...SAMPLE_CATALOG.entries[0], // ifcopenshell
+        profile: {
+          source: "local",
+          system: {
+            form_factor: ["library", "cli", "sdk"],
+            programming_languages: ["C++", "Python"],
+            interfaces: ["cpp-api", "python-api", "cli"],
+          },
+          requirements: { os: ["windows", "macos", "linux"] },
+          features: { capabilities: ["geometry-kernel", "ids-validation"] },
+          io: { reads: ["IFC4", "IFC4.3", "IDS"], writes: ["IFC4", "IFC4.3", "glTF"] },
+          domain: {
+            aeco: {
+              disciplines: ["cross-discipline"],
+              lifecycle_stages: ["detailed-design", "construction"],
+            },
+          },
+        },
+      },
+      {
+        id: "pyrevit",
+        name: "pyRevit",
+        category: "Revit Plugins & Extensions",
+        description: "Rapid-development environment for Autodesk Revit.",
+        website: null,
+        github_url: "https://github.com/pyrevitlabs/pyRevit",
+        github_repo: "pyrevitlabs/pyRevit",
+        tags: ["Revit"],
+        github: {
+          full_name: "pyrevitlabs/pyRevit",
+          stars: 2000,
+          forks: 500,
+          open_issues: 50,
+          language: "Python",
+          license: "GPL-3.0",
+          topics: ["autodesk-revit"],
+          archived: false,
+          pushed_at: "2026-12-01T00:00:00Z",
+          default_branch: "develop",
+          homepage: null,
+          error: null,
+          stars_prev: 1990,
+          stars_delta: 10,
+        },
+        is_new: false,
+        profile: {
+          source: "local",
+          system: {
+            form_factor: ["plugin", "cli"],
+            programming_languages: ["Python", "C#"],
+            extends: [{ host: "Autodesk Revit", versions: ">=2019" }],
+          },
+          requirements: { os: ["windows"] },
+          features: { capabilities: ["scripting-environment", "workflow-automation"] },
+          io: { reads: ["RVT"], writes: ["RVT", "PDF"] },
+          domain: {
+            aeco: {
+              disciplines: ["architecture", "mep"],
+              lifecycle_stages: ["detailed-design"],
+            },
+          },
+        },
+      },
+      SAMPLE_CATALOG.entries[1], // unprofiled entry (ladybug)
+    ],
+  };
+
+  it("filters by form_factor, capability, formats, os, host, discipline, and lifecycle_stage", () => {
+    expect(searchTools(PROFILED_CATALOG, { form_factor: "library" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+    expect(searchTools(PROFILED_CATALOG, { form_factor: "plugin" }).results.map((e) => e.id)).toEqual(["pyrevit"]);
+    expect(searchTools(PROFILED_CATALOG, { capability: "geometry-kernel" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+    expect(searchTools(PROFILED_CATALOG, { reads_format: "IFC" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+    expect(searchTools(PROFILED_CATALOG, { reads_format: "IFC4.3" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+    expect(searchTools(PROFILED_CATALOG, { writes_format: "glTF" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+    expect(searchTools(PROFILED_CATALOG, { os: "linux" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+    expect(searchTools(PROFILED_CATALOG, { os: "windows" }).results.map((e) => e.id)).toEqual(["ifcopenshell", "pyrevit"]);
+    expect(searchTools(PROFILED_CATALOG, { extends_host: "revit" }).results.map((e) => e.id)).toEqual(["pyrevit"]);
+    expect(searchTools(PROFILED_CATALOG, { discipline: "mep" }).results.map((e) => e.id)).toEqual(["pyrevit"]);
+    expect(searchTools(PROFILED_CATALOG, { lifecycle_stage: "construction" }).results.map((e) => e.id)).toEqual(["ifcopenshell"]);
+  });
+
+  it("matches secondary languages declared in profile.system.programming_languages", () => {
+    const pyTools = searchTools(PROFILED_CATALOG, { language: "Python" }).results.map((e) => e.id);
+    expect(pyTools).toContain("ifcopenshell");
+    expect(pyTools).toContain("pyrevit");
+  });
+
+  it("keeps unprofiled entries searchable when no profile filter is applied", () => {
+    expect(searchTools(PROFILED_CATALOG, {}).total_matches).toBe(3);
+  });
+});
