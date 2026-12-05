@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { CatalogClient } from "./catalog.js";
 import {
@@ -278,105 +278,105 @@ export function createAwesomeAecoServer(
       title: "Search AECO Tools",
       description:
         "Call this BEFORE implementing any BIM/IFC, CAD/DWG/DXF, Revit, Rhino, EnergyPlus, BACnet/Modbus/OPC UA, GIS, or AEC utility from scratch to check if a maintained open-source library already exists. Search and filter curated open-source AECO (Architecture, Engineering, Construction & Operations) tools from Awesome AECO by keyword, category, domain/standard tag (e.g. IFC, IDS, BCF, CityGML, MCP, Revit, Energy), programming language, or license.",
-      inputSchema: {
-        query: z
-          .string()
-          .optional()
-          .describe(
-            "Free-text search across tool name, description, tags, and GitHub topics (e.g. 'ifc geometry python' or 'energy simulation')."
-          ),
-        category: z
-          .string()
-          .optional()
-          .describe(
-            "Filter by category name or substring (e.g. 'BIM', 'Simulation', 'AI', 'GIS'). Call list_categories to see all categories."
-          ),
-        tag: z
-          .string()
-          .optional()
-          .describe(
-            "Filter by standard or domain tag (e.g. 'IFC', 'MCP', 'BIM', 'Revit', 'Energy', 'CityGML', 'IDS', 'BCF'). Call list_tags to see all tags."
-          ),
-        language: z
-          .string()
-          .optional()
-          .describe(
-            "Filter by primary GitHub language (exact, case-insensitive, e.g. 'Python', 'TypeScript', 'C++', 'C#', 'Rust')."
-          ),
-        license: z
-          .string()
-          .optional()
-          .describe(
-            "Filter by SPDX license substring (case-insensitive, e.g. 'MIT', 'Apache-2.0', 'LGPL', 'GPL')."
-          ),
-        form_factor: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by form factor (e.g. 'library', 'plugin', 'cli', 'desktop-app', 'web-app', 'mcp-server')."
-          ),
-        capability: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by capability ID (e.g. 'geometry-kernel', 'ids-validation', 'energy-simulation', 'scripting-environment')."
-          ),
-        reads_format: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by input format (exact or prefix, e.g. 'IFC', 'IFC4.3', 'RVT', 'DWG', 'CityGML')."
-          ),
-        writes_format: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by output format (exact or prefix, e.g. 'IFC4', 'glTF', 'DXF', 'OBJ')."
-          ),
-        os: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by supported OS (e.g. 'windows', 'macos', 'linux', 'web')."
-          ),
-        extends_host: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled plugins/add-ins by host application substring (e.g. 'Revit', 'Rhino', 'Blender', 'QGIS')."
-          ),
-        discipline: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by AECO discipline (e.g. 'architecture', 'structural', 'mep', 'sustainability-energy', 'cross-discipline')."
-          ),
-        lifecycle_stage: z
-          .string()
-          .optional()
-          .describe(
-            "Filter profiled tools by lifecycle stage (e.g. 'concept-design', 'detailed-design', 'construction', 'operations')."
-          ),
-        exclude_archived: z
-          .boolean()
-          .optional()
-          .default(true)
-          .describe("Exclude archived GitHub repositories (default: true)."),
-        sort: z
-          .enum(["relevance", "stars", "recent", "name"])
-          .optional()
-          .describe(
-            "Sort order: 'relevance' (default when query is provided), 'stars' (default otherwise), 'recent' (by last push), or 'name'."
-          ),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(50)
-          .optional()
-          .default(20)
-          .describe("Maximum number of tools to return (1–50, default: 20)."),
-      },
+      inputSchema: z.object({
+              query: z
+                .string()
+                .optional()
+                .describe(
+                  "Free-text search across tool name, description, tags, and GitHub topics (e.g. 'ifc geometry python' or 'energy simulation')."
+                ),
+              category: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter by category name or substring (e.g. 'BIM', 'Simulation', 'AI', 'GIS'). Call list_categories to see all categories."
+                ),
+              tag: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter by standard or domain tag (e.g. 'IFC', 'MCP', 'BIM', 'Revit', 'Energy', 'CityGML', 'IDS', 'BCF'). Call list_tags to see all tags."
+                ),
+              language: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter by primary GitHub language (exact, case-insensitive, e.g. 'Python', 'TypeScript', 'C++', 'C#', 'Rust')."
+                ),
+              license: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter by SPDX license substring (case-insensitive, e.g. 'MIT', 'Apache-2.0', 'LGPL', 'GPL')."
+                ),
+              form_factor: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by form factor (e.g. 'library', 'plugin', 'cli', 'desktop-app', 'web-app', 'mcp-server')."
+                ),
+              capability: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by capability ID (e.g. 'geometry-kernel', 'ids-validation', 'energy-simulation', 'scripting-environment')."
+                ),
+              reads_format: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by input format (exact or prefix, e.g. 'IFC', 'IFC4.3', 'RVT', 'DWG', 'CityGML')."
+                ),
+              writes_format: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by output format (exact or prefix, e.g. 'IFC4', 'glTF', 'DXF', 'OBJ')."
+                ),
+              os: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by supported OS (e.g. 'windows', 'macos', 'linux', 'web')."
+                ),
+              extends_host: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled plugins/add-ins by host application substring (e.g. 'Revit', 'Rhino', 'Blender', 'QGIS')."
+                ),
+              discipline: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by AECO discipline (e.g. 'architecture', 'structural', 'mep', 'sustainability-energy', 'cross-discipline')."
+                ),
+              lifecycle_stage: z
+                .string()
+                .optional()
+                .describe(
+                  "Filter profiled tools by lifecycle stage (e.g. 'concept-design', 'detailed-design', 'construction', 'operations')."
+                ),
+              exclude_archived: z
+                .boolean()
+                .optional()
+                .default(true)
+                .describe("Exclude archived GitHub repositories (default: true)."),
+              sort: z
+                .enum(["relevance", "stars", "recent", "name"])
+                .optional()
+                .describe(
+                  "Sort order: 'relevance' (default when query is provided), 'stars' (default otherwise), 'recent' (by last push), or 'name'."
+                ),
+              limit: z
+                .number()
+                .int()
+                .min(1)
+                .max(50)
+                .optional()
+                .default(20)
+                .describe("Maximum number of tools to return (1–50, default: 20)."),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Search AECO Tools",
@@ -412,14 +412,14 @@ export function createAwesomeAecoServer(
       title: "Get AECO Tool Details",
       description:
         "Get full details and GitHub metadata for a specific tool in Awesome AECO by its id, name, or GitHub owner/repo.",
-      inputSchema: {
-        identifier: z
-          .string()
-          .min(1)
-          .describe(
-            "Tool id (e.g. 'ifcopenshell'), name (e.g. 'IfcOpenShell'), or GitHub repo (e.g. 'IfcOpenShell/IfcOpenShell')."
-          ),
-      },
+      inputSchema: z.object({
+              identifier: z
+                .string()
+                .min(1)
+                .describe(
+                  "Tool id (e.g. 'ifcopenshell'), name (e.g. 'IfcOpenShell'), or GitHub repo (e.g. 'IfcOpenShell/IfcOpenShell')."
+                ),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Get AECO Tool Details",
@@ -452,7 +452,7 @@ export function createAwesomeAecoServer(
       title: "List AECO Categories",
       description:
         "List all categories in Awesome AECO along with entry counts and top domain tags.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "List AECO Categories",
@@ -484,7 +484,7 @@ export function createAwesomeAecoServer(
       title: "List AECO Tags & Licenses",
       description:
         "List available domain/standard tags, programming languages, and SPDX licenses in Awesome AECO with entry counts.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "List AECO Tags & Licenses",
@@ -520,20 +520,20 @@ export function createAwesomeAecoServer(
       title: "Get Awesome AECO Movers",
       description:
         "Get fastest-growing repositories (by weekly star delta), newly added tools, and recently active repositories in Awesome AECO.",
-      inputSchema: {
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(30)
-          .optional()
-          .default(10)
-          .describe("Maximum number of entries per section (1–30, default: 10)."),
-        category: z
-          .string()
-          .optional()
-          .describe("Optional category substring filter (e.g. 'BIM', 'AI')."),
-      },
+      inputSchema: z.object({
+              limit: z
+                .number()
+                .int()
+                .min(1)
+                .max(30)
+                .optional()
+                .default(10)
+                .describe("Maximum number of entries per section (1–30, default: 10)."),
+              category: z
+                .string()
+                .optional()
+                .describe("Optional category substring filter (e.g. 'BIM', 'AI')."),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Get Awesome AECO Movers",
@@ -585,34 +585,34 @@ export function createAwesomeAecoServer(
       title: "Check Before Building",
       description:
         "Call this BEFORE writing a new AECO tool, parser, viewer, plugin, BMS bridge, simulation wrapper, or MCP server from scratch. Checks Awesome AECO for maintained open-source libraries matching your goal, grouped into direct matches, adjacent options in other languages/licenses, and archived repos to avoid.",
-      inputSchema: {
-        goal: z
-          .string()
-          .min(2)
-          .describe(
-            "What you plan to build (e.g. 'parse IFC files in Python', 'browser DWG viewer', 'BACnet HVAC bridge')."
-          ),
-        language: z
-          .string()
-          .optional()
-          .describe(
-            "Preferred programming language (e.g. 'Python', 'TypeScript', 'Rust', 'C#', 'C++')."
-          ),
-        license_preference: z
-          .string()
-          .optional()
-          .describe(
-            "Preferred SPDX license substring (e.g. 'MIT', 'Apache-2.0', 'LGPL')."
-          ),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(20)
-          .optional()
-          .default(8)
-          .describe("Maximum matches per group (1–20, default: 8)."),
-      },
+      inputSchema: z.object({
+              goal: z
+                .string()
+                .min(2)
+                .describe(
+                  "What you plan to build (e.g. 'parse IFC files in Python', 'browser DWG viewer', 'BACnet HVAC bridge')."
+                ),
+              language: z
+                .string()
+                .optional()
+                .describe(
+                  "Preferred programming language (e.g. 'Python', 'TypeScript', 'Rust', 'C#', 'C++')."
+                ),
+              license_preference: z
+                .string()
+                .optional()
+                .describe(
+                  "Preferred SPDX license substring (e.g. 'MIT', 'Apache-2.0', 'LGPL')."
+                ),
+              limit: z
+                .number()
+                .int()
+                .min(1)
+                .max(20)
+                .optional()
+                .default(8)
+                .describe("Maximum matches per group (1–20, default: 8)."),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Check Before Building",
@@ -695,41 +695,41 @@ export function createAwesomeAecoServer(
       title: "Draft Awesome AECO Submission",
       description:
         "Check Awesome AECO for duplicates and generate a ready-to-click pre-filled GitHub Issue Form URL (which auto-opens a PR) plus the formatted 3-line Markdown entry for listing a new AECO tool.",
-      inputSchema: {
-        name: z
-          .string()
-          .min(1)
-          .describe("Project name using the project's own capitalization."),
-        github_url: z
-          .string()
-          .optional()
-          .describe(
-            "Canonical GitHub repository URL (e.g. 'https://github.com/owner/repo')."
-          ),
-        website_url: z
-          .string()
-          .optional()
-          .describe("Project website URL (e.g. 'https://example.com/')."),
-        category: z
-          .string()
-          .min(1)
-          .describe(
-            "Exact Awesome AECO category name (call list_categories to see all valid sections)."
-          ),
-        description: z
-          .string()
-          .min(10)
-          .describe(
-            "One or two factual sentences describing what it does and why it is useful for AECO (no marketing superlatives)."
-          ),
-        is_author: z
-          .boolean()
-          .optional()
-          .default(true)
-          .describe(
-            "Whether the submitter is the author or a maintainer of the project (default: true)."
-          ),
-      },
+      inputSchema: z.object({
+              name: z
+                .string()
+                .min(1)
+                .describe("Project name using the project's own capitalization."),
+              github_url: z
+                .string()
+                .optional()
+                .describe(
+                  "Canonical GitHub repository URL (e.g. 'https://github.com/owner/repo')."
+                ),
+              website_url: z
+                .string()
+                .optional()
+                .describe("Project website URL (e.g. 'https://example.com/')."),
+              category: z
+                .string()
+                .min(1)
+                .describe(
+                  "Exact Awesome AECO category name (call list_categories to see all valid sections)."
+                ),
+              description: z
+                .string()
+                .min(10)
+                .describe(
+                  "One or two factual sentences describing what it does and why it is useful for AECO (no marketing superlatives)."
+                ),
+              is_author: z
+                .boolean()
+                .optional()
+                .default(true)
+                .describe(
+                  "Whether the submitter is the author or a maintainer of the project (default: true)."
+                ),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Draft Awesome AECO Submission",
@@ -790,17 +790,17 @@ export function createAwesomeAecoServer(
       title: "Check Awesome AECO Before Building",
       description:
         "Search Awesome AECO for existing maintained open-source tools before implementing an AECO utility from scratch, and prepare a submission if you build something new.",
-      argsSchema: {
-        goal: z
-          .string()
-          .describe(
-            "What you want to build or solve (e.g. 'parse IFC geometry', 'Revit MCP server', 'BACnet HVAC monitor')."
-          ),
-        language: z
-          .string()
-          .optional()
-          .describe("Optional preferred programming language."),
-      },
+      argsSchema: z.object({
+              goal: z
+                .string()
+                .describe(
+                  "What you want to build or solve (e.g. 'parse IFC geometry', 'Revit MCP server', 'BACnet HVAC monitor')."
+                ),
+              language: z
+                .string()
+                .optional()
+                .describe("Optional preferred programming language."),
+            }),
     },
     ({ goal, language }) => {
       const langClause = language ? ` in ${language}` : "";
@@ -829,12 +829,12 @@ export function createAwesomeAecoServer(
       title: "List Newly Built AECO Tool",
       description:
         "Inspect a newly built AECO repository, check Awesome AECO for duplicates, and call draft_submission to generate a 1-click Issue Form URL or pull request.",
-      argsSchema: {
-        project_name: z
-          .string()
-          .optional()
-          .describe("Optional name of the project you built."),
-      },
+      argsSchema: z.object({
+              project_name: z
+                .string()
+                .optional()
+                .describe("Optional name of the project you built."),
+            }),
     },
     ({ project_name }) => {
       const target = project_name ? `"${project_name}"` : "this AECO project";
@@ -861,46 +861,46 @@ export function createAwesomeAecoServer(
       title: "Find AECO Sample Files",
       description:
         "Find licence-checked sample IFC, IDS and BCF files for testing, tutorials or demos instead of downloading random models from GitHub. Each result has a download URL pinned to a commit, a SHA-256 checksum, the licence terms (whether edits are allowed) and the exact credit line. Filter by format, schema version (IFC2X3, IFC4, IFC4X3), discipline, size, editability, or expected validation result (pass/fail test cases).",
-      inputSchema: {
-        query: z
-          .string()
-          .optional()
-          .describe("Free-text words matched against name, path and credit (e.g. 'duplex', 'bridge', 'wooden windows')."),
-        format: z
-          .string()
-          .optional()
-          .describe("File format: 'ifc', 'ids' or 'bcf'."),
-        schema: z
-          .string()
-          .optional()
-          .describe("Schema version prefix, e.g. 'IFC2X3', 'IFC4', 'IFC4X3', 'IDS 1.0', 'BCF 3.0'."),
-        discipline: z
-          .string()
-          .optional()
-          .describe("One of 'arch', 'struct', 'mep', 'infra', 'test'."),
-        max_bytes: z
-          .number()
-          .int()
-          .min(1)
-          .optional()
-          .describe("Only files up to this size in bytes (e.g. 500000 for small CI fixtures)."),
-        editable: z
-          .boolean()
-          .optional()
-          .describe("true: only files you may modify (CC BY, MIT). false: only no-derivatives test files. Omit for both."),
-        expected_result: z
-          .enum(["pass", "fail"])
-          .optional()
-          .describe("Only validation test files expected to pass or fail."),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(30)
-          .optional()
-          .default(10)
-          .describe("Maximum number of files to return (1–30, default: 10). Smallest files first."),
-      },
+      inputSchema: z.object({
+              query: z
+                .string()
+                .optional()
+                .describe("Free-text words matched against name, path and credit (e.g. 'duplex', 'bridge', 'wooden windows')."),
+              format: z
+                .string()
+                .optional()
+                .describe("File format: 'ifc', 'ids' or 'bcf'."),
+              schema: z
+                .string()
+                .optional()
+                .describe("Schema version prefix, e.g. 'IFC2X3', 'IFC4', 'IFC4X3', 'IDS 1.0', 'BCF 3.0'."),
+              discipline: z
+                .string()
+                .optional()
+                .describe("One of 'arch', 'struct', 'mep', 'infra', 'test'."),
+              max_bytes: z
+                .number()
+                .int()
+                .min(1)
+                .optional()
+                .describe("Only files up to this size in bytes (e.g. 500000 for small CI fixtures)."),
+              editable: z
+                .boolean()
+                .optional()
+                .describe("true: only files you may modify (CC BY, MIT). false: only no-derivatives test files. Omit for both."),
+              expected_result: z
+                .enum(["pass", "fail"])
+                .optional()
+                .describe("Only validation test files expected to pass or fail."),
+              limit: z
+                .number()
+                .int()
+                .min(1)
+                .max(30)
+                .optional()
+                .default(10)
+                .describe("Maximum number of files to return (1–30, default: 10). Smallest files first."),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Find AECO Sample Files",
@@ -940,12 +940,12 @@ export function createAwesomeAecoServer(
       title: "Get AECO Sample File",
       description:
         "Get one sample file by id (from find_sample_files): licence terms, credit line, pinned download URL, SHA-256, and shell and Python snippets that download the file and verify its checksum.",
-      inputSchema: {
-        id: z
-          .string()
-          .min(1)
-          .describe("Sample file id, e.g. 'kit-ac20-fzk-haus' or 'bsi-simple-scene-ifc4x3-architecture'."),
-      },
+      inputSchema: z.object({
+              id: z
+                .string()
+                .min(1)
+                .describe("Sample file id, e.g. 'kit-ac20-fzk-haus' or 'bsi-simple-scene-ifc4x3-architecture'."),
+            }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
         title: "Get AECO Sample File",
