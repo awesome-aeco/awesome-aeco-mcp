@@ -1,7 +1,7 @@
 {
   "name": "awesome-aeco-mcp",
   "mcpName": "io.github.awesome-aeco/awesome-aeco-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Model Context Protocol (MCP) server for querying curated open-source AECO (Architecture, Engineering, Construction & Operations) tools from Awesome AECO.",
   "license": "MIT",
   "type": "module",
