@@ -137,11 +137,13 @@ export interface SearchToolsOptions {
   exclude_archived?: boolean;
   sort?: SortOrder;
   limit?: number;
+  offset?: number;
 }
 
 export interface SearchToolsResult {
   total_matches: number;
   returned: number;
+  offset: number;
   generated_at: string;
   results: CatalogEntry[];
 }

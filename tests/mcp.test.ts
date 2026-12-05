@@ -287,3 +287,54 @@ describe("Cloudflare Worker entrypoint", () => {
     expect(listJson.result.tools).toHaveLength(9);
   });
 });
+
+describe("MCP server guidance and paging", () => {
+  async function connect() {
+    const server = createAwesomeAecoServer(new CatalogClient({ fetchImpl: createMockFetch() }));
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: "test-client", version: "1.0.0" });
+    await client.connect(clientTransport);
+    return client;
+  }
+
+  it("publishes server instructions that name every tool", async () => {
+    const client = await connect();
+    const instructions = client.getInstructions() ?? "";
+    expect(instructions.length).toBeGreaterThan(200);
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      expect(instructions).toContain(tool.name);
+    }
+  });
+
+  it("points search_tools and check_before_building at each other", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const byName = Object.fromEntries(tools.map((t) => [t.name, t.description ?? ""]));
+    expect(byName.search_tools).toContain("check_before_building");
+    expect(byName.check_before_building).toContain("search_tools");
+  });
+
+  it("exposes offset on search_tools and says how to fetch the next page", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const search = tools.find((t) => t.name === "search_tools");
+    expect(Object.keys((search?.inputSchema as { properties: object }).properties)).toContain("offset");
+
+    const page = await client.callTool({
+      name: "search_tools",
+      arguments: { exclude_archived: false, limit: 1 },
+    });
+    const text = (page.content as Array<{ text: string }>)[0].text;
+    expect(text).toContain("showing 1-1");
+    expect(text).toContain("offset=1");
+
+    const past = await client.callTool({
+      name: "search_tools",
+      arguments: { exclude_archived: false, offset: 999 },
+    });
+    expect((past.content as Array<{ text: string }>)[0].text).toContain("No more results");
+  });
+});
+

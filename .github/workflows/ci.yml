@@ -8,6 +8,8 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      TDQS_API_KEY: ${{ secrets.TDQS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,3 +20,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Deterministic tool-definition lint: needs no key and fails the build on errors.
+      - name: TDQS lint
+        run: npx --yes mcp-tdqs lint --command "node dist/stdio.js" --fail-on error
+      # Full TDQS scoring needs an LLM-backed key. Add it as the repository secret TDQS_API_KEY
+      # (Settings > Secrets and variables > Actions). Without the secret, or on fork PRs where
+      # GitHub withholds secrets, this step is skipped. It is advisory and never fails the build.
+      - name: TDQS score (advisory)
+        if: env.TDQS_API_KEY != ''
+        continue-on-error: true
+        env:
+          TDQS_API_KEY: ${{ secrets.TDQS_API_KEY }}
+        run: npx --yes mcp-tdqs score --command "node dist/stdio.js" --hosted https://tdqs.dev --format markdown >> "$GITHUB_STEP_SUMMARY"

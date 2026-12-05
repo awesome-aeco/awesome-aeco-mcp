@@ -19,6 +19,23 @@ import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 
 export { SERVER_NAME, SERVER_VERSION };
 
+const SERVER_INSTRUCTIONS = [
+  "Awesome AECO is a curated catalog of open-source tools for Architecture, Engineering, Construction and Operations (BIM, IFC, CAD, GIS, simulation, structural analysis, digital twins) plus licence-checked sample files. Every tool is read-only; nothing is written or submitted on your behalf.",
+  "",
+  "Finding tools:",
+  "- Before building any AECO utility, parser, viewer, plugin or MCP server from scratch, call check_before_building. It returns a grouped decision: direct matches, adjacent options in other languages or licences, and archived projects to avoid.",
+  "- To browse or filter the catalog, call search_tools. Use list_categories and list_tags first if you need valid filter values. Results are paged: pass offset to read further pages.",
+  "- To read one entry in full, call get_tool. To see what is trending or newly added, call get_movers.",
+  "",
+  "Sample files:",
+  "- Call find_sample_files to locate IFC, IDS and BCF test files, then get_sample_file for the licence terms, credit line, pinned download URL and SHA-256. Always show the credit line, and respect files marked \"use unmodified only\".",
+  "",
+  "Listing a new tool:",
+  "- Call draft_submission. It checks for duplicates and returns a pre-filled GitHub Issue Form link and the formatted entry. The user must open the link and submit it.",
+  "",
+  "Licences: results show each tool's licence. Flag proprietary, non-commercial or source-available entries to the user instead of treating them as open source.",
+].join("\n");
+
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -253,7 +270,8 @@ function formatSampleDetail(f: SampleFile): string {
 export function createAwesomeAecoServer(
   client: CatalogClient = new CatalogClient()
 ): McpServer {
-  const server = new McpServer({
+  const server = new McpServer(
+    {
     name: SERVER_NAME,
     version: SERVER_VERSION,
     title: "Awesome AECO",
@@ -270,14 +288,16 @@ export function createAwesomeAecoServer(
         sizes: ["512x512"],
       },
     ],
-  });
+    },
+    { instructions: SERVER_INSTRUCTIONS }
+  );
 
   server.registerTool(
     "search_tools",
     {
       title: "Search AECO Tools",
       description:
-        "Call this BEFORE implementing any BIM/IFC, CAD/DWG/DXF, Revit, Rhino, EnergyPlus, BACnet/Modbus/OPC UA, GIS, or AEC utility from scratch to check if a maintained open-source library already exists. Search and filter curated open-source AECO (Architecture, Engineering, Construction & Operations) tools from Awesome AECO by keyword, category, domain/standard tag (e.g. IFC, IDS, BCF, CityGML, MCP, Revit, Energy), programming language, or license.",
+        "Call this BEFORE implementing any BIM/IFC, CAD/DWG/DXF, Revit, Rhino, EnergyPlus, BACnet/Modbus/OPC UA, GIS, or AEC utility from scratch to check if a maintained open-source library already exists. Search and filter curated open-source AECO (Architecture, Engineering, Construction & Operations) tools from Awesome AECO by keyword, category, domain/standard tag (e.g. IFC, IDS, BCF, CityGML, MCP, Revit, Energy), programming language, or license. Returns ranked summaries and pages with offset; use this to browse or filter the catalog. If you are deciding whether to build something new, use check_before_building instead, which returns a grouped reuse-or-build decision. Use get_tool for the full record of one entry.",
       inputSchema: z.object({
               query: z
                 .string()
@@ -376,6 +396,15 @@ export function createAwesomeAecoServer(
                 .optional()
                 .default(20)
                 .describe("Maximum number of tools to return (1–50, default: 20)."),
+              offset: z
+                .number()
+                .int()
+                .min(0)
+                .optional()
+                .default(0)
+                .describe(
+                  "Number of matching tools to skip, for paging through results (default: 0). To read the next page, pass the previous offset plus limit; stop when the next offset reaches total_matches."
+                ),
             }),
       annotations: {
         ...READ_ONLY_ANNOTATIONS,
@@ -385,6 +414,17 @@ export function createAwesomeAecoServer(
     async (args) => {
       const catalog = await client.getCatalog();
       const result = searchTools(catalog, args);
+
+      if (result.results.length === 0 && result.total_matches > 0) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `No more results: offset ${result.offset} is past the ${result.total_matches} matching tools. Use a smaller offset.`,
+            },
+          ],
+        };
+      }
 
       if (result.results.length === 0) {
         return {
@@ -397,7 +437,13 @@ export function createAwesomeAecoServer(
         };
       }
 
-      const header = `Found ${result.total_matches} matching tools (showing ${result.returned}, catalog updated ${result.generated_at}):\n`;
+      const first = result.offset + 1;
+      const last = result.offset + result.returned;
+      const more =
+        last < result.total_matches
+          ? ` More results are available: call again with offset=${last}.`
+          : "";
+      const header = `Found ${result.total_matches} matching tools (showing ${first}-${last}, catalog updated ${result.generated_at}).${more}\n`;
       const body = result.results.map(formatEntrySummary).join("\n\n");
 
       return {
@@ -519,7 +565,7 @@ export function createAwesomeAecoServer(
     {
       title: "Get Awesome AECO Movers",
       description:
-        "Get fastest-growing repositories (by weekly star delta), newly added tools, and recently active repositories in Awesome AECO.",
+        "Get the trending view of Awesome AECO: fastest-growing repositories (by weekly star delta), newly added tools, and recently active repositories. Use this to see what is changing; use search_tools to filter the whole catalog.",
       inputSchema: z.object({
               limit: z
                 .number()
@@ -584,7 +630,7 @@ export function createAwesomeAecoServer(
     {
       title: "Check Before Building",
       description:
-        "Call this BEFORE writing a new AECO tool, parser, viewer, plugin, BMS bridge, simulation wrapper, or MCP server from scratch. Checks Awesome AECO for maintained open-source libraries matching your goal, grouped into direct matches, adjacent options in other languages/licenses, and archived repos to avoid.",
+        "Call this BEFORE writing a new AECO tool, parser, viewer, plugin, BMS bridge, simulation wrapper, or MCP server from scratch. Checks Awesome AECO for maintained open-source libraries matching your goal, grouped into direct matches, adjacent options in other languages/licenses, and archived repos to avoid. Use this when you have a build goal in mind; use search_tools to browse or filter the catalog without a goal.",
       inputSchema: z.object({
               goal: z
                 .string()

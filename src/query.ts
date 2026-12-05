@@ -139,9 +139,11 @@ export function searchTools(
     exclude_archived = true,
     sort,
     limit = 20,
+    offset = 0,
   } = options;
 
   const clampedLimit = Math.max(1, Math.min(50, limit));
+  const clampedOffset = Math.max(0, Math.floor(offset));
   const qNorm = normalize(query);
   const catNorm = normalize(category);
   const tagNorm = normalize(tag);
@@ -225,11 +227,14 @@ export function searchTools(
     return compareByStars(a.entry, b.entry);
   });
 
-  const results = scored.slice(0, clampedLimit).map((item) => item.entry);
+  const results = scored
+    .slice(clampedOffset, clampedOffset + clampedLimit)
+    .map((item) => item.entry);
 
   return {
     total_matches: scored.length,
     returned: results.length,
+    offset: clampedOffset,
     generated_at: catalog.generated_at,
     results,
   };
