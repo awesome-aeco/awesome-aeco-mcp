@@ -208,6 +208,25 @@ describe("query helpers", () => {
     ]);
   });
 
+  it("pages results with offset and reports the window", () => {
+    const all = searchTools(SAMPLE_CATALOG, { exclude_archived: false, sort: "name" });
+    expect(all.total_matches).toBeGreaterThan(1);
+    expect(all.offset).toBe(0);
+
+    const first = searchTools(SAMPLE_CATALOG, { exclude_archived: false, sort: "name", limit: 1 });
+    const second = searchTools(SAMPLE_CATALOG, { exclude_archived: false, sort: "name", limit: 1, offset: 1 });
+    expect(first.results).toHaveLength(1);
+    expect(second.results).toHaveLength(1);
+    expect(second.offset).toBe(1);
+    expect(second.results[0].id).toBe(all.results[1].id);
+    expect(second.results[0].id).not.toBe(first.results[0].id);
+    expect(second.total_matches).toBe(all.total_matches);
+
+    const past = searchTools(SAMPLE_CATALOG, { exclude_archived: false, offset: 999 });
+    expect(past.results).toEqual([]);
+    expect(past.total_matches).toBe(all.total_matches);
+  });
+
   it("filters by language, license, category, and keyword", () => {
     const res = searchTools(SAMPLE_CATALOG, {
       query: "energy",
