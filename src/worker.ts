@@ -56,6 +56,57 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    if (url.pathname === "/robots.txt" && request.method === "GET") {
+      return new Response("User-agent: *\nAllow: /\n", {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    }
+
+    if (url.pathname === "/.well-known/glama.json" && request.method === "GET") {
+      return withCors(
+        Response.json(
+          {
+            $schema: "https://glama.ai/mcp/schemas/server.json",
+            maintainers: ["osama-ata"],
+          },
+          { headers: { "Cache-Control": "public, max-age=3600" } }
+        )
+      );
+    }
+
+    if (
+      (url.pathname === "/.well-known/mcp/server-card.json" ||
+        url.pathname === "/mcp/server-card") &&
+      request.method === "GET"
+    ) {
+      return withCors(
+        Response.json(
+          {
+            serverInfo: {
+              name: SERVER_NAME,
+              title: "Awesome AECO",
+              version: SERVER_VERSION,
+              description:
+                "Remote Model Context Protocol (MCP) server for Awesome AECO.",
+              websiteUrl: DOCS_URL,
+            },
+            transport: {
+              type: "streamable-http",
+              endpoint: "/mcp",
+            },
+            authentication: {
+              required: false,
+            },
+          },
+          { headers: { "Cache-Control": "public, max-age=3600" } }
+        )
+      );
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       return withCors(
         Response.json({
