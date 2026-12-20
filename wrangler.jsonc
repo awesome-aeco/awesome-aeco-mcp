@@ -10,6 +10,20 @@
       "enabled": true
     }
   },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USAGE_TRACKER",
+        "class_name": "UsageTracker"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UsageTracker"]
+    }
+  ],
   "routes": [
     {
       "pattern": "mcp.awesome-aeco.org",

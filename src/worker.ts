@@ -6,8 +6,19 @@ import {
   SERVER_VERSION,
 } from "./server.js";
 
+import {
+  BASELINE_CALLS,
+  BASELINE_SINCE,
+  renderCallsBadgeSvg,
+  UsageTracker,
+} from "./usage-tracker.js";
+import type { QueryUsageEvent } from "./server.js";
+
+export { UsageTracker };
+
 export interface Env {
   CATALOG_URL?: string;
+  USAGE_TRACKER?: DurableObjectNamespace;
 }
 
 const DOCS_URL = "https://awesome-aeco.org/ai/";
@@ -49,8 +60,15 @@ function createWorkerCatalogClient(catalogUrl: string): CatalogClient {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx?: ExecutionContext
+  ): Promise<Response> {
     const url = new URL(request.url);
+    const tracker = env.USAGE_TRACKER
+      ? env.USAGE_TRACKER.get(env.USAGE_TRACKER.idFromName("global"))
+      : undefined;
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -107,6 +125,53 @@ export default {
       );
     }
 
+    if (url.pathname === "/stats" && request.method === "GET") {
+      const stats = tracker
+        ? await (await tracker.fetch("https://do/stats")).json()
+        : {
+            total_calls: BASELINE_CALLS,
+            baseline_calls: BASELINE_CALLS,
+            recorded_calls: 0,
+            tool_calls: 0,
+            since: BASELINE_SINCE,
+            by_tool: [],
+            daily: [],
+          };
+      return withCors(
+        Response.json(stats, {
+          headers: { "Cache-Control": "public, max-age=300" },
+        })
+      );
+    }
+
+    if (url.pathname === "/stats/rd" && request.method === "GET") {
+      const rd = tracker
+        ? await (await tracker.fetch("https://do/rd")).json()
+        : { top_queries: [], unmet_demand_queries: [], clients: [] };
+      return withCors(
+        Response.json(rd, {
+          headers: { "Cache-Control": "public, max-age=300" },
+        })
+      );
+    }
+
+    if (url.pathname === "/badge/calls.svg" && request.method === "GET") {
+      const totalCalls = tracker
+        ? (
+            (await (await tracker.fetch("https://do/stats")).json()) as {
+              total_calls: number;
+            }
+          ).total_calls
+        : BASELINE_CALLS;
+      return new Response(renderCallsBadgeSvg(totalCalls), {
+        status: 200,
+        headers: {
+          "Content-Type": "image/svg+xml; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       return withCors(
         Response.json({
@@ -159,10 +224,34 @@ export default {
         );
       }
 
+      let rpcMethod: string | undefined;
+      let toolName: string | undefined;
+      let rpcClient: string | undefined;
+      if (tracker) {
+        const body = (await request
+          .clone()
+          .json()
+          .catch(() => null)) as {
+          method?: string;
+          params?: { name?: string; clientInfo?: { name?: string } };
+        } | null;
+        rpcMethod = body?.method;
+        if (rpcMethod === "tools/call") {
+          toolName = body?.params?.name;
+        }
+        rpcClient =
+          body?.params?.clientInfo?.name ||
+          request.headers.get("User-Agent")?.split(/[\s/]/)[0] ||
+          undefined;
+      }
+
+      const pendingQueries: QueryUsageEvent[] = [];
       const client = createWorkerCatalogClient(
         env.CATALOG_URL ?? DEFAULT_CATALOG_URL
       );
-      const server = createAwesomeAecoServer(client);
+      const server = createAwesomeAecoServer(client, {
+        onQuery: tracker ? (ev) => pendingQueries.push(ev) : undefined,
+      });
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
@@ -171,6 +260,29 @@ export default {
       await server.connect(transport);
       try {
         const response = await transport.handleRequest(request);
+        if (tracker && ctx) {
+          ctx.waitUntil(
+            Promise.all([
+              tracker.fetch("https://do/record-request", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  status: response.status,
+                  rpcMethod,
+                  toolName,
+                  client: rpcClient,
+                }),
+              }),
+              ...pendingQueries.map((ev) =>
+                tracker.fetch("https://do/record-query", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(ev),
+                })
+              ),
+            ]).catch(() => {})
+          );
+        }
         return withCors(response);
       } finally {
         await server.close();

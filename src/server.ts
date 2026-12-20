@@ -267,8 +267,19 @@ function formatSampleDetail(f: SampleFile): string {
   return lines.join("\n");
 }
 
+export interface QueryUsageEvent {
+  tool: "search_tools" | "check_before_building";
+  query: string;
+  resultCount: number;
+}
+
+export interface ServerOptions {
+  onQuery?: (event: QueryUsageEvent) => void;
+}
+
 export function createAwesomeAecoServer(
-  client: CatalogClient = new CatalogClient()
+  client: CatalogClient = new CatalogClient(),
+  options: ServerOptions = {}
 ): McpServer {
   const server = new McpServer(
     {
@@ -414,6 +425,16 @@ export function createAwesomeAecoServer(
     async (args) => {
       const catalog = await client.getCatalog();
       const result = searchTools(catalog, args);
+      const q = [args.query, args.category, args.tag, args.language]
+        .filter(Boolean)
+        .join(" ");
+      if (q) {
+        options.onQuery?.({
+          tool: "search_tools",
+          query: q,
+          resultCount: result.total_matches,
+        });
+      }
 
       if (result.results.length === 0 && result.total_matches > 0) {
         return {
@@ -667,6 +688,12 @@ export function createAwesomeAecoServer(
     async (args) => {
       const catalog = await client.getCatalog();
       const result = checkBeforeBuilding(catalog, args);
+      options.onQuery?.({
+        tool: "check_before_building",
+        query: result.goal,
+        resultCount:
+          result.exact_matches.length + result.adjacent_matches.length,
+      });
 
       const sections: string[] = [
         `# Check Before Building: "${result.goal}"`,

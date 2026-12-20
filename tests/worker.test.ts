@@ -54,4 +54,32 @@ describe("worker discovery endpoints", () => {
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("POST, OPTIONS");
   });
+
+  it("serves /stats, /stats/rd, and /badge/calls.svg fallback when DO is unbound", async () => {
+    const statsRes = await worker.fetch(
+      new Request("https://mcp.awesome-aeco.org/stats"),
+      {}
+    );
+    expect(statsRes.status).toBe(200);
+    const stats = (await statsRes.json()) as { total_calls: number };
+    expect(stats.total_calls).toBeGreaterThanOrEqual(12670);
+
+    const rdRes = await worker.fetch(
+      new Request("https://mcp.awesome-aeco.org/stats/rd"),
+      {}
+    );
+    expect(rdRes.status).toBe(200);
+    const rd = (await rdRes.json()) as { unmet_demand_queries: unknown[] };
+    expect(Array.isArray(rd.unmet_demand_queries)).toBe(true);
+
+    const badgeRes = await worker.fetch(
+      new Request("https://mcp.awesome-aeco.org/badge/calls.svg"),
+      {}
+    );
+    expect(badgeRes.status).toBe(200);
+    expect(badgeRes.headers.get("Content-Type")).toContain("image/svg+xml");
+    const svg = await badgeRes.text();
+    expect(svg).toContain("MCP Calls");
+    expect(svg).toContain("12.7k");
+  });
 });
