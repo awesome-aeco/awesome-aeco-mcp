@@ -1,6 +1,7 @@
 # awesome-aeco-mcp
 
 [![awesome-aeco-mcp MCP server](https://glama.ai/mcp/servers/awesome-aeco/awesome-aeco-mcp/badges/score.svg)](https://glama.ai/mcp/servers/awesome-aeco/awesome-aeco-mcp)
+[![MCP Calls](https://mcp.awesome-aeco.org/badge/calls.svg)](https://mcp.awesome-aeco.org/stats)
 
 Model Context Protocol (MCP) server for querying curated open-source tools from [Awesome AECO](https://awesome-aeco.org/) (Architecture, Engineering, Construction & Operations).
 
@@ -61,6 +62,8 @@ A hosted stateless Streamable HTTP MCP server is live at:
 - **MCP Endpoint:** `https://mcp.awesome-aeco.org/mcp`
 - **Service Info:** `https://mcp.awesome-aeco.org/`
 - **Health Check:** `https://mcp.awesome-aeco.org/health`
+- **Usage Stats & R&D:** `https://mcp.awesome-aeco.org/stats`, `https://mcp.awesome-aeco.org/stats/rd`, and `https://mcp.awesome-aeco.org/badge/calls.svg`
+- **Discovery:** `https://mcp.awesome-aeco.org/.well-known/glama.json` and `https://mcp.awesome-aeco.org/.well-known/mcp/server-card.json`
 
 Example remote MCP client configuration:
 
