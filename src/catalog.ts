@@ -1,10 +1,22 @@
-import type { Catalog, SamplesManifest } from "./types.js";
+import type {
+  BenchmarksFeed,
+  Catalog,
+  DatasetsFeed,
+  PapersFeed,
+  SamplesManifest,
+} from "./types.js";
 import { USER_AGENT } from "./version.js";
 
 export const DEFAULT_CATALOG_URL =
   "https://awesome-aeco.org/data/catalog.json";
 export const DEFAULT_SAMPLES_URL =
   "https://awesome-aeco.org/data/samples.json";
+export const DEFAULT_PAPERS_URL =
+  "https://awesome-aeco.org/data/papers.json";
+export const DEFAULT_BENCHMARKS_URL =
+  "https://awesome-aeco.org/data/benchmarks.json";
+export const DEFAULT_DATASETS_URL =
+  "https://awesome-aeco.org/data/datasets.json";
 export const DEFAULT_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export interface CatalogClientOptions {
@@ -18,20 +30,27 @@ export interface CatalogClientOptions {
 export class CatalogClient {
   private readonly catalogUrl: string;
   readonly samplesUrl: string;
+  readonly papersUrl: string;
+  readonly benchmarksUrl: string;
+  readonly datasetsUrl: string;
   private readonly cacheTtlMs: number;
   private readonly fetchImpl: typeof fetch;
   private cached: { data: Catalog; expiresAt: number } | null = null;
   private inflight: Promise<Catalog> | null = null;
   private samplesCached: { data: SamplesManifest; expiresAt: number } | null = null;
+  private jsonCache = new Map<string, { data: unknown; expiresAt: number }>();
   private textCache = new Map<string, { text: string; expiresAt: number }>();
 
   constructor(options: CatalogClientOptions = {}) {
     this.catalogUrl = options.catalogUrl ?? DEFAULT_CATALOG_URL;
-    this.samplesUrl =
-      options.samplesUrl ??
-      (this.catalogUrl.endsWith("/catalog.json")
-        ? this.catalogUrl.replace(/\/catalog\.json$/, "/samples.json")
-        : DEFAULT_SAMPLES_URL);
+    const sibling = (file: string, fallback: string) =>
+      this.catalogUrl.endsWith("/catalog.json")
+        ? this.catalogUrl.replace(/\/catalog\.json$/, `/${file}`)
+        : fallback;
+    this.samplesUrl = options.samplesUrl ?? sibling("samples.json", DEFAULT_SAMPLES_URL);
+    this.papersUrl = sibling("papers.json", DEFAULT_PAPERS_URL);
+    this.benchmarksUrl = sibling("benchmarks.json", DEFAULT_BENCHMARKS_URL);
+    this.datasetsUrl = sibling("datasets.json", DEFAULT_DATASETS_URL);
     this.cacheTtlMs = options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
     this.fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
   }
@@ -108,6 +127,35 @@ export class CatalogClient {
 
     this.samplesCached = { data, expiresAt: Date.now() + this.cacheTtlMs };
     return data;
+  }
+
+  private async fetchJsonCached<T>(url: string, forceRefresh = false): Promise<T> {
+    const now = Date.now();
+    const hit = this.jsonCache.get(url);
+    if (!forceRefresh && hit && now < hit.expiresAt) {
+      return hit.data as T;
+    }
+    const response = await this.fetchImpl(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to fetch ${url} (${response.status} ${response.statusText})`);
+    }
+    const data = (await response.json()) as T;
+    this.jsonCache.set(url, { data, expiresAt: Date.now() + this.cacheTtlMs });
+    return data;
+  }
+
+  async getPapers(forceRefresh = false): Promise<PapersFeed> {
+    return this.fetchJsonCached<PapersFeed>(this.papersUrl, forceRefresh);
+  }
+
+  async getBenchmarks(forceRefresh = false): Promise<BenchmarksFeed> {
+    return this.fetchJsonCached<BenchmarksFeed>(this.benchmarksUrl, forceRefresh);
+  }
+
+  async getDatasets(forceRefresh = false): Promise<DatasetsFeed> {
+    return this.fetchJsonCached<DatasetsFeed>(this.datasetsUrl, forceRefresh);
   }
 
   private async fetchCatalog(): Promise<Catalog> {

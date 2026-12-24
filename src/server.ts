@@ -30,6 +30,9 @@ const SERVER_INSTRUCTIONS = [
   "Sample files:",
   "- Call find_sample_files to locate IFC, IDS and BCF test files, then get_sample_file for the licence terms, credit line, pinned download URL and SHA-256. Always show the credit line, and respect files marked \"use unmodified only\".",
   "",
+  "Papers, benchmarks & datasets:",
+  "- Call search_papers to find AECO research papers linked to repositories, get_leaderboard to inspect benchmark evaluations by task_id, find_datasets to discover open-licensed datasets, and draft_paper_submission to format a new paper entry.",
+  "",
   "Listing a new tool:",
   "- Call draft_submission. It checks for duplicates and returns a pre-filled GitHub Issue Form link and the formatted entry. The user must open the link and submit it.",
   "",
@@ -1038,6 +1041,203 @@ export function createAwesomeAecoServer(
         };
       }
       return { content: [{ type: "text", text: formatSampleDetail(file) }] };
+    }
+  );
+
+  server.registerTool(
+    "search_papers",
+    {
+      title: "Search AECO Papers with Code",
+      description:
+        "Search research papers in Awesome AECO by keyword, task_id, venue, or sort order (trending by star velocity or recent by year).",
+      inputSchema: z.object({
+        query: z.string().optional().describe("Keyword to match title, summary, or paper_id."),
+        task_id: z.string().optional().describe("Filter by task_id, e.g. 'ifc-model-editing' or 'floorplan-graph-layout'."),
+        venue: z.string().optional().describe("Filter by venue substring, e.g. 'Automation in Construction' or 'arXiv'."),
+        sort: z.enum(["trending", "recent"]).optional().default("trending"),
+        limit: z.number().int().min(1).max(50).optional().default(10),
+      }),
+      annotations: { ...READ_ONLY_ANNOTATIONS, title: "Search AECO Papers with Code" },
+    },
+    async ({ query, task_id, venue, sort, limit }) => {
+      const feed = await client.getPapers();
+      const q = query?.toLowerCase().trim();
+      const v = venue?.toLowerCase().trim();
+      let items = feed.papers.filter((p) => {
+        if (task_id && !p.task_ids.includes(task_id)) return false;
+        if (v && !(p.venue ?? "").toLowerCase().includes(v)) return false;
+        if (q) {
+          const hay = `${p.paper_id} ${p.title} ${p.summary_1s} ${p.tool_ids.join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (sort === "recent") {
+        items = [...items].sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+      }
+      const sliced = items.slice(0, limit);
+      const lines = sliced.map(
+        (p) =>
+          `- **${p.title}** (${p.venue ?? "Preprint"}${p.year ? `, ${p.year}` : ""}) [${p.paper_id}]\n  ${p.summary_1s}\n  DOI: ${p.doi ?? "—"} | arXiv: ${p.arxiv_id ?? "—"} | Repos: ${p.implementations.map((i) => i.repo_url).join(", ") || "—"}`
+      );
+      return {
+        content: [
+          {
+            type: "text",
+            text: lines.length
+              ? `Found ${items.length} matching paper(s) (showing ${sliced.length}):\n\n${lines.join("\n\n")}`
+              : "No matching papers found.",
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "get_leaderboard",
+    {
+      title: "Get AECO Benchmark Leaderboard",
+      description:
+        "Return ranked evaluations for an AECO benchmark task_id, with optional schema_target and verification_tier filters.",
+      inputSchema: z.object({
+        task_id: z.string().optional().describe("Task id (omit to list all available tasks)."),
+        schema_target: z.string().optional().describe("Filter evaluations by schema_target (e.g. 'IFC4')."),
+        verification_tier: z
+          .enum(["author_reported", "reproduced", "container_verified"])
+          .optional(),
+      }),
+      annotations: { ...READ_ONLY_ANNOTATIONS, title: "Get AECO Benchmark Leaderboard" },
+    },
+    async ({ task_id, schema_target, verification_tier }) => {
+      const feed = await client.getBenchmarks();
+      if (!task_id) {
+        const list = feed.tasks
+          .map((t) => `- **${t.task_id}** (${t.name}): ${t.evaluations.length} eval(s), primary metric \`${t.primary_metric}\``)
+          .join("\n");
+        return { content: [{ type: "text", text: `Available benchmark tasks:\n\n${list}` }] };
+      }
+      const task = feed.tasks.find((t) => t.task_id === task_id);
+      if (!task) {
+        return {
+          content: [{ type: "text", text: `Unknown task_id "${task_id}". Available: ${feed.tasks.map((t) => t.task_id).join(", ")}` }],
+        };
+      }
+      const evals = task.evaluations.filter((e) => {
+        if (schema_target && (e.schema_target ?? "").toLowerCase() !== schema_target.toLowerCase()) return false;
+        if (verification_tier && e.verification_tier !== verification_tier) return false;
+        return true;
+      });
+      const rows = evals.map(
+        (e, i) =>
+          `${i + 1}. **${e.paper_title ?? e.paper_id}** — ${e.metric_name}: ${e.metric_value ?? "—"} ${e.metric_unit ?? ""} | Schema: ${e.schema_target ?? "—"} | Tier: ${e.verification_tier} | Verified: ${e.verified_date ?? "—"}`
+      );
+      return {
+        content: [
+          {
+            type: "text",
+            text: `## ${task.name} (\`${task.task_id}\`)\n${task.definition}\n\n${rows.length ? rows.join("\n") : "No matching evaluations recorded yet."}`,
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "find_datasets",
+    {
+      title: "Find Open AECO Datasets",
+      description: "Find open-licensed AECO research datasets by modality, schema_target, or license_spdx.",
+      inputSchema: z.object({
+        modality: z.string().optional().describe("e.g. 'ifc', 'floorplan', 'point_cloud', 'schedule'"),
+        schema_target: z.string().optional().describe("e.g. 'IFC4'"),
+        license_spdx: z.string().optional().describe("e.g. 'CC-BY-4.0', 'MIT'"),
+      }),
+      annotations: { ...READ_ONLY_ANNOTATIONS, title: "Find Open AECO Datasets" },
+    },
+    async ({ modality, schema_target, license_spdx }) => {
+      const feed = await client.getDatasets();
+      const matches = feed.datasets.filter((d) => {
+        if (modality && d.modality.toLowerCase() !== modality.toLowerCase()) return false;
+        if (schema_target && !(d.schema_target ?? "").toLowerCase().includes(schema_target.toLowerCase())) return false;
+        if (license_spdx && d.license_spdx.toLowerCase() !== license_spdx.toLowerCase()) return false;
+        return true;
+      });
+      const lines = matches.map(
+        (d) =>
+          `- **${d.name}** (\`${d.dataset_id}\`) — ${d.license_spdx} | ${d.modality} | Schema: ${d.schema_target ?? "—"}\n  URL: ${d.repo_url}${d.doi ? ` | DOI: ${d.doi}` : ""}`
+      );
+      return {
+        content: [
+          {
+            type: "text",
+            text: lines.length ? lines.join("\n\n") : "No matching open-licensed datasets found.",
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "draft_paper_submission",
+    {
+      title: "Draft AECO Paper with Code Submission",
+      description:
+        "Validate a candidate paper/repo entry and generate a ready-to-paste JSON snippet for Awesome-AECO/data/papers/papers.json.",
+      inputSchema: z.object({
+        paper_id: z.string().min(1),
+        title: z.string().min(1),
+        summary_1s: z.string().min(10).describe("Original 1-sentence factual summary (do not copy publisher abstract)."),
+        doi: z.string().nullable().optional(),
+        arxiv_id: z.string().nullable().optional(),
+        venue: z.string().nullable().optional(),
+        year: z.number().int().optional(),
+        task_ids: z.array(z.string()).optional().default([]),
+        tool_ids: z.array(z.string()).optional().default([]),
+      }),
+      annotations: { ...READ_ONLY_ANNOTATIONS, title: "Draft AECO Paper with Code Submission" },
+    },
+    async (input) => {
+      const feed = await client.getPapers();
+      const dup = feed.papers.find(
+        (p) =>
+          p.paper_id === input.paper_id ||
+          (input.doi && p.doi === input.doi) ||
+          (input.arxiv_id && p.arxiv_id === input.arxiv_id)
+      );
+      const warnings: string[] = [];
+      if (!input.doi && !input.arxiv_id) {
+        warnings.push("Provide at least one of `doi` or `arxiv_id` before opening a PR.");
+      }
+      if (dup) {
+        warnings.push(`Potential duplicate of existing paper \`${dup.paper_id}\` (${dup.title}).`);
+      }
+      const snippet = {
+        paper_id: input.paper_id,
+        doi: input.doi ?? null,
+        arxiv_id: input.arxiv_id ?? null,
+        openalex_id: null,
+        title: input.title,
+        venue: input.venue ?? null,
+        year: input.year ?? null,
+        pub_date: null,
+        oa_status: "unknown",
+        summary_1s: input.summary_1s,
+        authors: [],
+        tool_ids: input.tool_ids,
+        dataset_ids: [],
+        task_ids: input.task_ids,
+        method_ids: [],
+      };
+      return {
+        content: [
+          {
+            type: "text",
+            text:
+              (warnings.length ? `Warnings:\n${warnings.map((w) => `- ${w}`).join("\n")}\n\n` : "") +
+              `Ready for \`Awesome-AECO/data/papers/papers.json\`:\n\`\`\`json\n${JSON.stringify(snippet, null, 2)}\n\`\`\``,
+          },
+        ],
+      };
     }
   );
 

@@ -42,13 +42,17 @@ describe("MCP server tools (InMemoryTransport)", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "check_before_building",
+      "draft_paper_submission",
       "draft_submission",
+      "find_datasets",
       "find_sample_files",
+      "get_leaderboard",
       "get_movers",
       "get_sample_file",
       "get_tool",
       "list_categories",
       "list_tags",
+      "search_papers",
       "search_tools",
     ]);
     for (const tool of tools) {
@@ -284,7 +288,7 @@ describe("Cloudflare Worker entrypoint", () => {
     const listJson = (await listRes.json()) as {
       result: { tools: Array<{ name: string }> };
     };
-    expect(listJson.result.tools).toHaveLength(9);
+    expect(listJson.result.tools).toHaveLength(13);
   });
 });
 
