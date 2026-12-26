@@ -3,7 +3,7 @@
 [![awesome-aeco-mcp MCP server](https://glama.ai/mcp/servers/awesome-aeco/awesome-aeco-mcp/badges/score.svg)](https://glama.ai/mcp/servers/awesome-aeco/awesome-aeco-mcp)
 [![MCP Calls](https://mcp.awesome-aeco.org/badge/calls.svg)](https://mcp.awesome-aeco.org/stats)
 
-Model Context Protocol (MCP) server for querying curated open-source tools from [Awesome AECO](https://awesome-aeco.org/) (Architecture, Engineering, Construction & Operations).
+Model Context Protocol (MCP) server for querying curated open-source tools from [Awesome AECO](https://awesome-aeco.org/) ([GitHub repository](https://github.com/awesome-aeco/Awesome-AECO)) (Architecture, Engineering, Construction & Operations). If this server saves you from rebuilding an AECO library, consider [starring Awesome-AECO on GitHub](https://github.com/awesome-aeco/Awesome-AECO).
 
 Backed by the live [`catalog.json`](https://awesome-aeco.org/data/catalog.json) endpoint (enriched automatically with GitHub stars, star deltas, languages, SPDX licenses, topics, archived status, and inferred AECO/openBIM tags).
 
