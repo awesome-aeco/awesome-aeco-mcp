@@ -2,6 +2,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { CatalogClient } from "../src/catalog.js";
 import { createAwesomeAecoServer } from "../src/server.js";
+import { getCliHelpText } from "../src/stdio.js";
 import worker from "../src/worker.js";
 import { SAMPLE_CATALOG, SAMPLE_SAMPLES } from "./query.test.js";
 
@@ -339,6 +340,12 @@ describe("MCP server guidance and paging", () => {
       arguments: { exclude_archived: false, offset: 999 },
     });
     expect((past.content as Array<{ text: string }>)[0].text).toContain("No more results");
+  });
+
+  it("includes non-blocking GitHub star tip in CLI help output", () => {
+    const help = getCliHelpText();
+    expect(help).toContain("awesome-aeco-mcp [options]");
+    expect(help).toContain("https://github.com/awesome-aeco/Awesome-AECO");
   });
 });
 
