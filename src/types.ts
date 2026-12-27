@@ -22,6 +22,13 @@ export interface ToolProfileHostExtension {
 
 export interface ToolProfile {
   source?: "local" | "upstream" | "merged" | string;
+  licensing?: {
+    pricing_model?: string | null;
+    osi_approved?: boolean | null;
+    sso_paywalled?: boolean | null;
+    audit_logs_paywalled?: boolean | null;
+    copyleft_scope?: string | null;
+  };
   system?: {
     form_factor?: string[];
     deployment?: string[];
@@ -30,6 +37,8 @@ export interface ToolProfile {
     interfaces?: string[];
     extends?: ToolProfileHostExtension[];
     integrates_with?: string[];
+    footprint_tier?: "lightweight" | "moderate" | "heavy" | null;
+    mcp_native?: boolean | null;
   };
   requirements?: {
     os?: string[];
@@ -49,6 +58,7 @@ export interface ToolProfile {
     reads?: string[];
     writes?: string[];
     validates?: string[];
+    data_exit?: string[];
   };
   domain?: {
     aeco?: {
@@ -135,6 +145,9 @@ export interface SearchToolsOptions {
   discipline?: string;
   lifecycle_stage?: string;
   exclude_archived?: boolean;
+  exclude_sso_tax?: boolean;
+  has_mcp?: boolean;
+  max_footprint?: "lightweight" | "moderate";
   sort?: SortOrder;
   limit?: number;
   offset?: number;

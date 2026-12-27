@@ -137,6 +137,9 @@ export function searchTools(
     discipline,
     lifecycle_stage,
     exclude_archived = true,
+    exclude_sso_tax = false,
+    has_mcp = false,
+    max_footprint,
     sort,
     limit = 20,
     offset = 0,
@@ -204,6 +207,20 @@ export function searchTools(
     }
     if (discNorm && !matchesExact(profile?.domain?.aeco?.disciplines, discNorm)) continue;
     if (stageNorm && !matchesExact(profile?.domain?.aeco?.lifecycle_stages, stageNorm)) continue;
+    if (exclude_sso_tax && profile?.licensing?.sso_paywalled === true) continue;
+    if (has_mcp) {
+      const mcpReady =
+        profile?.system?.mcp_native === true ||
+        matchesExact(profile?.system?.interfaces, "mcp") ||
+        matchesExact(profile?.system?.form_factor, "mcp-server") ||
+        entry.tags.some((t) => normalize(t) === "mcp");
+      if (!mcpReady) continue;
+    }
+    if (max_footprint) {
+      const tier = profile?.system?.footprint_tier;
+      if (max_footprint === "lightweight" && tier && tier !== "lightweight") continue;
+      if (max_footprint === "moderate" && tier === "heavy") continue;
+    }
 
     const score = qNorm ? scoreEntry(entry, qNorm) : 0;
     if (qNorm && score === 0) continue;

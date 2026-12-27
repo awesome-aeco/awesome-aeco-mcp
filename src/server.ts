@@ -60,6 +60,8 @@ function formatEntrySummary(entry: CatalogEntry): string {
   const lic = entryLicense(entry);
   if (lic) meta.push(lic);
   if (entry.license_note) meta.push(`NOT OSI OPEN SOURCE: ${entry.license_note}`);
+  if (entry.profile?.licensing?.sso_paywalled) meta.push("SSO PAYWALLED");
+  if (entry.profile?.licensing?.copyleft_scope === "mixed-monorepo") meta.push("MIXED LICENSE MONOREPO");
   if (entry.github?.archived) meta.push("ARCHIVED");
   parts.push(`  ${meta.join(" · ")}`);
   parts.push(`  ${entry.description}`);
@@ -146,6 +148,21 @@ function formatEntryDetail(entry: CatalogEntry): string {
     }
     if (p.system?.architecture_notes) {
       lines.push(`- **Architecture:** ${p.system.architecture_notes}`);
+    }
+    if (p.system?.footprint_tier) {
+      lines.push(`- **Footprint Tier:** ${p.system.footprint_tier}`);
+    }
+    if (p.system?.mcp_native !== undefined && p.system?.mcp_native !== null) {
+      lines.push(`- **Native MCP:** ${p.system.mcp_native ? "Yes" : "No"}`);
+    }
+    if (p.licensing?.sso_paywalled !== undefined && p.licensing?.sso_paywalled !== null) {
+      lines.push(`- **SSO Paywalled:** ${p.licensing.sso_paywalled ? "Yes (Enterprise tier)" : "No (Free)"}`);
+    }
+    if (p.licensing?.copyleft_scope) {
+      lines.push(`- **Copyleft Scope:** ${p.licensing.copyleft_scope}`);
+    }
+    if (p.io?.data_exit?.length) {
+      lines.push(`- **Data Exit:** ${p.io.data_exit.join(", ")}`);
     }
     if (p.requirements?.os?.length) {
       lines.push(`- **OS:** ${p.requirements.os.join(", ")}`);
@@ -396,6 +413,20 @@ export function createAwesomeAecoServer(
                 .optional()
                 .default(true)
                 .describe("Exclude archived GitHub repositories (default: true)."),
+              exclude_sso_tax: z
+                .boolean()
+                .optional()
+                .default(false)
+                .describe("Exclude tools known to paywall OIDC/SAML/SCIM SSO behind paid tiers."),
+              has_mcp: z
+                .boolean()
+                .optional()
+                .default(false)
+                .describe("Only return tools with native or documented MCP server support."),
+              max_footprint: z
+                .enum(["lightweight", "moderate"])
+                .optional()
+                .describe("Filter out heavy multi-container deployments (e.g. 'lightweight' or 'moderate')."),
               sort: z
                 .enum(["relevance", "stars", "recent", "name"])
                 .optional()
