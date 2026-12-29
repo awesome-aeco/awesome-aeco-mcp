@@ -24,6 +24,7 @@ const SERVER_INSTRUCTIONS = [
   "",
   "Finding tools:",
   "- Before building any AECO utility, parser, viewer, plugin or MCP server from scratch, call check_before_building. It returns a grouped decision: direct matches, adjacent options in other languages or licences, and archived projects to avoid.",
+  "- To assemble a full stack for a task or file format (maintained libraries, MCP servers, awesome-aeco-template extras, pinned .mcp.json, and matching sample files), call resolve_stack.",
   "- To browse or filter the catalog, call search_tools. Use list_categories and list_tags first if you need valid filter values. Results are paged: pass offset to read further pages.",
   "- To read one entry in full, call get_tool. To see what is trending or newly added, call get_movers.",
   "",
@@ -45,6 +46,34 @@ const READ_ONLY_ANNOTATIONS = {
   idempotentHint: true,
   openWorldHint: false,
 } as const;
+
+const TEMPLATE_REPO_URL = "https://github.com/awesome-aeco/awesome-aeco-template";
+
+function inferTemplateExtras(text: string): string[] {
+  const extras: string[] = [];
+  if (/\b(ifc|ifc4|ifc4x3|openbim|bim|ids|bcf|bsdd|revit|bonsai)\b/i.test(text)) {
+    extras.push("openbim");
+  }
+  if (/\b(xer|p6|primavera|schedule|cpm|dcma)\b/i.test(text)) {
+    extras.push("p6");
+  }
+  if (/\b(mcp|agent|model context protocol|stdio)\b/i.test(text)) {
+    extras.push("mcp");
+  }
+  return extras;
+}
+
+function formatTemplateScaffoldHint(text: string): string {
+  const extras = inferTemplateExtras(text);
+  const extraFlags = extras.map((e) => `--extra ${e}`).join(" ");
+  const syncCmd = extraFlags ? `uv sync ${extraFlags}` : "uv sync";
+  return [
+    "## Recommended Starter Template (`awesome-aeco-template`)",
+    `- Template repository (MIT, Python 3.12+, uv + multi-stage Docker, pre-wired \`.mcp.json\` & \`.aeco-tool.json\`): ${TEMPLATE_REPO_URL}`,
+    `- Quick setup: \`${syncCmd}\``,
+    "- Pull checksum-verified test fixtures via `find_sample_files` and verify them with `aeco_template.samples.verify_sha256`.",
+  ].join("\n");
+}
 
 function formatEntrySummary(entry: CatalogEntry): string {
   const parts: string[] = [`- **${entry.name}** (\`${entry.id}\`)`];
@@ -774,6 +803,8 @@ export function createAwesomeAecoServer(
       }
 
       if (result.exact_matches.length === 0) {
+        sections.push(formatTemplateScaffoldHint(result.goal));
+        sections.push("");
         const gapParams = new URLSearchParams({
           template: "wanted-tool.yml",
           title: `[Wanted] ${result.goal}`,
@@ -787,7 +818,133 @@ export function createAwesomeAecoServer(
       }
 
       sections.push(
-        "If you build and publish a new open-source AECO tool to fill a gap, call `draft_submission` to generate a 1-click Awesome AECO submission link so others can reuse it."
+        "If you build and publish a new open-source AECO tool to fill a gap, update `.aeco-tool.json` and call `draft_submission` to generate a 1-click Awesome AECO submission link so others can reuse it."
+      );
+
+      return {
+        content: [{ type: "text", text: sections.join("\n") }],
+      };
+    }
+  );
+
+  server.registerTool(
+    "resolve_stack",
+    {
+      title: "Resolve AECO Stack & Starter Template",
+      description:
+        "Given an AECO engineering task and optional file formats (e.g. IFC, IDS, BCF, XER, GeoJSON), return matching maintained libraries and MCP servers from Awesome AECO, a pinned .mcp.json client snippet, the awesome-aeco-template scaffold command with tailored Python extras, and matching checksum-verified sample files.",
+      inputSchema: z.object({
+        task: z
+          .string()
+          .min(1)
+          .describe(
+            "Engineering task or workflow to build (e.g. 'Validate IFC4 handover doors with IDS and expose a local MCP server')."
+          ),
+        formats: z
+          .array(z.string().min(1))
+          .optional()
+          .describe("Optional file formats involved (e.g. ['IFC4', 'IDS', 'XER', 'BCF'])."),
+        language: z
+          .string()
+          .optional()
+          .describe("Optional preferred programming language (default: Python)."),
+      }),
+      annotations: {
+        ...READ_ONLY_ANNOTATIONS,
+        title: "Resolve AECO Stack & Starter Template",
+      },
+    },
+    async (args) => {
+      const catalog = await client.getCatalog();
+      const formatList = args.formats ?? [];
+      const combinedText = [args.task, ...formatList].join(" ");
+      const preferredLang = args.language ?? "Python";
+
+      const matches = searchTools(catalog, {
+        query: args.task,
+        language: args.language,
+        exclude_archived: true,
+        limit: 6,
+      });
+
+      const mcpMatches = searchTools(catalog, {
+        query: args.task,
+        tag: "MCP",
+        exclude_archived: true,
+        limit: 4,
+      });
+
+      let sampleMatches: SampleFile[] = [];
+      try {
+        const manifest = await client.getSamples();
+        const inferredFormat = formatList[0] ?? (
+          /\b(ids)\b/i.test(combinedText) ? "ids" :
+          /\b(bcf)\b/i.test(combinedText) ? "bcf" :
+          /\b(xer|p6|primavera)\b/i.test(combinedText) ? "xer" :
+          /\b(ifc|openbim|bim)\b/i.test(combinedText) ? "ifc" :
+          undefined
+        );
+        sampleMatches = findSampleFiles(manifest, {
+          format: inferredFormat,
+          limit: 4,
+        }).results;
+      } catch {
+        sampleMatches = [];
+      }
+
+      const sections: string[] = [
+        `# Resolved AECO Stack: "${args.task}"`,
+        `Preferred language: ${preferredLang}${formatList.length ? ` · Formats: ${formatList.join(", ")}` : ""}`,
+        "",
+      ];
+
+      sections.push("## 1. Maintained Libraries & Tools");
+      if (matches.results.length > 0) {
+        sections.push(matches.results.map(formatEntrySummary).join("\n\n"));
+      } else {
+        sections.push("No direct catalog match found — use the starter template below and call `draft_submission` once published.");
+      }
+      sections.push("");
+
+      if (mcpMatches.results.length > 0) {
+        sections.push("## 2. Related AECO MCP Servers");
+        sections.push(mcpMatches.results.map(formatEntrySummary).join("\n\n"));
+        sections.push("");
+      }
+
+      sections.push(formatTemplateScaffoldHint(combinedText));
+      sections.push("");
+
+      sections.push("## 3. Pinned `.mcp.json` Discovery Config");
+      sections.push("```json");
+      sections.push(
+        JSON.stringify(
+          {
+            mcpServers: {
+              "awesome-aeco": {
+                url: "https://mcp.awesome-aeco.org/mcp",
+              },
+            },
+          },
+          null,
+          2
+        )
+      );
+      sections.push("```");
+      sections.push("");
+
+      if (sampleMatches.length > 0) {
+        sections.push("## 4. Checksum-Verified Sample Files (`samples.json`)");
+        for (const s of sampleMatches) {
+          sections.push(
+            `- \`${s.id}\` (${s.format}${s.schema ? ` / ${s.schema}` : ""}, ${s.licence}) — call \`get_sample_file\` with \`id="${s.id}"\` for pinned URL & SHA-256.`
+          );
+        }
+        sections.push("");
+      }
+
+      sections.push(
+        "When ready to publish a new public AECO tool, update `.aeco-tool.json` and call `draft_submission` to open a 1-click Awesome AECO listing."
       );
 
       return {
@@ -922,7 +1079,8 @@ export function createAwesomeAecoServer(
                 `with goal="${goal}"${language ? ` and language="${language}"` : ""}. ` +
                 "Compare any maintained open-source matches by language, license, and recent activity, flag any archived tools to avoid, " +
                 "and recommend whether to reuse/extend an existing library or build something new. " +
-                "If we build and publish a new public AECO tool, remind me to call `draft_submission` so it gets listed in Awesome AECO.",
+                "If building something new in Python, recommend scaffolding from https://github.com/awesome-aeco/awesome-aeco-template (calling `resolve_stack` and `find_sample_files` for extras and test fixtures), " +
+                "and remind me to update `.aeco-tool.json` and call `draft_submission` so it gets listed in Awesome AECO.",
             },
           },
         ],

@@ -53,6 +53,7 @@ describe("MCP server tools (InMemoryTransport)", () => {
       "get_tool",
       "list_categories",
       "list_tags",
+      "resolve_stack",
       "search_papers",
       "search_tools",
     ]);
@@ -289,7 +290,7 @@ describe("Cloudflare Worker entrypoint", () => {
     const listJson = (await listRes.json()) as {
       result: { tools: Array<{ name: string }> };
     };
-    expect(listJson.result.tools).toHaveLength(13);
+    expect(listJson.result.tools).toHaveLength(14);
   });
 });
 
@@ -346,6 +347,38 @@ describe("MCP server guidance and paging", () => {
     const help = getCliHelpText();
     expect(help).toContain("awesome-aeco-mcp [options]");
     expect(help).toContain("https://github.com/awesome-aeco/Awesome-AECO");
+  });
+
+  it("recommends awesome-aeco-template with inferred extras when check_before_building finds no exact match", async () => {
+    const client = await connect();
+    const res = await client.callTool({
+      name: "check_before_building",
+      arguments: {
+        goal: "Primavera P6 XER desalination pipe rack scheduler",
+      },
+    });
+    const text = (res.content as Array<{ text: string }>)[0].text;
+    expect(text).toContain("https://github.com/awesome-aeco/awesome-aeco-template");
+    expect(text).toContain("--extra p6");
+    expect(text).toContain("draft_submission");
+  });
+
+  it("resolves stack with template command, pinned .mcp.json, and sample files via resolve_stack", async () => {
+    const client = await connect();
+    const res = await client.callTool({
+      name: "resolve_stack",
+      arguments: {
+        task: "Validate IFC4 handover doors with IDS and expose a local MCP server",
+        formats: ["IFC4", "IDS"],
+        language: "Python",
+      },
+    });
+    const text = (res.content as Array<{ text: string }>)[0].text;
+    expect(text).toContain("Resolved AECO Stack");
+    expect(text).toContain("https://github.com/awesome-aeco/awesome-aeco-template");
+    expect(text).toContain("https://mcp.awesome-aeco.org/mcp");
+    expect(text).toContain("--extra openbim");
+    expect(text).toContain("--extra mcp");
   });
 });
 

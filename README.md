@@ -12,7 +12,8 @@ Backed by the live [`catalog.json`](https://awesome-aeco.org/data/catalog.json) 
 | Tool | Description |
 | --- | --- |
 | `search_tools` | Search and filter AECO tools by keyword, `category`, `tag` (e.g. `IFC`, `IDS`, `BCF`, `CityGML`, `MCP`, `Revit`), `language`, `license`, structured profile fields (`form_factor`, `capability`, `reads_format`, `writes_format`, `os`, `extends_host`, `discipline`, `lifecycle_stage` from [`aeco-tool-schema`](https://github.com/awesome-aeco/aeco-tool-schema)), `exclude_archived`, `sort` (`relevance`, `stars`, `recent`, `name`), and `limit`/`offset` paging. |
-| `check_before_building` | Check Awesome AECO for maintained open-source libraries before building a new AECO tool from scratch, grouped into direct matches, adjacent options in other languages/licenses, and archived repos to avoid. |
+| `check_before_building` | Check Awesome AECO for maintained open-source libraries before building a new AECO tool from scratch, grouped into direct matches, adjacent options in other languages/licenses, archived repos to avoid, and a tailored `awesome-aeco-template` starter hint when no maintained match exists. |
+| `resolve_stack` | Resolve a full open-source AECO stack for a task and optional file formats (`IFC`, `IDS`, `BCF`, `XER`, `GeoJSON`): returns maintained libraries, related MCP servers, a pinned `.mcp.json` snippet, tailored `awesome-aeco-template` `uv sync --extra ...` commands, and matching checksum-verified `samples.json` fixtures. |
 | `draft_submission` | Check Awesome AECO for duplicates and generate a 1-click pre-filled GitHub Issue Form URL (which auto-opens a PR) plus the formatted 3-line Markdown entry. |
 | `get_tool` | Get full details, GitHub metadata, and structured [`aeco-tool-schema`](https://github.com/awesome-aeco/aeco-tool-schema) profile (when available) for a specific tool by `id`, `name`, or `owner/repo`. |
 | `list_categories` | List all AECO categories with entry counts and top tags. |
