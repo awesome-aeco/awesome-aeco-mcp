@@ -34,6 +34,9 @@ const SERVER_INSTRUCTIONS = [
   "Papers, benchmarks & datasets:",
   "- Call search_papers to find AECO research papers linked to repositories, get_leaderboard to inspect benchmark evaluations by task_id, find_datasets to discover open-licensed datasets, and draft_paper_submission to format a new paper entry.",
   "",
+  "Agent skills & plugins:",
+  "- Call find_skills to discover privacy-tiered AECO Agent Skills (local-only or external-query) and plugins in awesome-aeco/awesome-aeco-skills, then get_skill for the full SKILL.md instructions.",
+  "",
   "Listing a new tool:",
   "- Call draft_submission. It checks for duplicates and returns a pre-filled GitHub Issue Form link and the formatted entry. The user must open the link and submit it.",
   "",
@@ -1425,6 +1428,107 @@ export function createAwesomeAecoServer(
               (warnings.length ? `Warnings:\n${warnings.map((w) => `- ${w}`).join("\n")}\n\n` : "") +
               `Ready for \`Awesome-AECO/data/papers/papers.json\`:\n\`\`\`json\n${JSON.stringify(snippet, null, 2)}\n\`\`\``,
           },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "find_skills",
+    {
+      title: "Find AECO Agent Skills & Plugins",
+      description:
+        "Search the Awesome AECO Agent Skills & Plugin marketplace (awesome-aeco/awesome-aeco-skills) by keyword, plugin name, or privacy tier (local-only / external-query).",
+      inputSchema: z.object({
+        query: z.string().optional().describe("Keyword matching skill slug, description, or plugin."),
+        plugin: z.string().optional().describe("Filter by plugin name (e.g., aeco-overview, aeco-construction, aeco-engineering)."),
+        privacy_tier: z.enum(["local-only", "external-query"]).optional().describe("Filter by data-egress privacy tier."),
+      }),
+      annotations: { ...READ_ONLY_ANNOTATIONS, title: "Find AECO Agent Skills & Plugins" },
+    },
+    async ({ query, plugin, privacy_tier }) => {
+      const manifest = await client.getSkills();
+      const q = query?.trim().toLowerCase();
+      const matches = manifest.skills.filter((s) => {
+        if (plugin && s.plugin !== plugin) return false;
+        if (privacy_tier && s.privacy_tier !== privacy_tier) return false;
+        if (q) {
+          const hay = `${s.slug} ${s.plugin} ${s.description} ${s.diagnostic_dag_stage ?? ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const lines = matches.map(
+        (s) =>
+          `- **${s.slug}** (\`${s.plugin}\`, \`${s.privacy_tier}\`${s.has_scripts ? ", scripts" : ""}): ${s.description}\n  Install: \`${s.install_command}\``
+      );
+      return {
+        content: [
+          {
+            type: "text",
+            text:
+              matches.length === 0
+                ? "No matching skills found. Call `find_skills` without filters to list all skills."
+                : `Found ${matches.length} skill(s) in \`${manifest.marketplace}\`:\n\n${lines.join("\n")}\n\nCall \`get_skill\` with a slug to fetch its full SKILL.md instructions.`,
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    "get_skill",
+    {
+      title: "Get AECO Agent Skill Instructions",
+      description:
+        "Retrieve metadata, install command, privacy tier, and the full SKILL.md instructions for one skill slug from awesome-aeco/awesome-aeco-skills.",
+      inputSchema: z.object({
+        slug: z.string().min(1).describe("Exact skill slug (from find_skills), e.g. validate-ifc-with-ids or dcma-14-point-audit."),
+      }),
+      annotations: { ...READ_ONLY_ANNOTATIONS, title: "Get AECO Agent Skill Instructions" },
+    },
+    async ({ slug }) => {
+      const manifest = await client.getSkills();
+      const skill = manifest.skills.find((s) => s.slug === slug);
+      if (!skill) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: `No skill with slug "${slug}". Call \`find_skills\` to list available skills.`,
+            },
+          ],
+        };
+      }
+      const rawUrl = `https://raw.githubusercontent.com/awesome-aeco/awesome-aeco-skills/main/${skill.path}/SKILL.md`;
+      const markdown = await client.getText(rawUrl);
+      const header = [
+        `# ${skill.slug} (\`${skill.plugin}\`)`,
+        `- **Privacy tier:** \`${skill.privacy_tier}\`${skill.external_endpoints.length ? ` (endpoints: ${skill.external_endpoints.join(", ")})` : ""}`,
+        `- **Install:** \`${skill.install_command}\``,
+        `- **Source:** ${rawUrl}`,
+        "",
+      ].join("\n");
+      return {
+        content: [{ type: "text", text: `${header}${markdown}` }],
+      };
+    }
+  );
+
+  server.registerResource(
+    "skills-manifest",
+    "awesome-aeco://skills/manifest",
+    {
+      title: "Awesome AECO Skills & Plugins Manifest",
+      description: "skills.json: every plugin and privacy-tiered Agent Skill in awesome-aeco/awesome-aeco-skills.",
+      mimeType: "application/json",
+    },
+    async (uri) => {
+      const manifest = await client.getSkills();
+      return {
+        contents: [
+          { uri: uri.href, mimeType: "application/json", text: JSON.stringify(manifest, null, 2) },
         ],
       };
     }

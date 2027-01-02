@@ -375,3 +375,40 @@ export interface DatasetsFeed {
   count: number;
   datasets: DatasetRecord[];
 }
+
+export interface SkillPluginRecord {
+  name: string;
+  version: string;
+  description: string;
+  category: string;
+  license: string;
+  keywords: string[];
+  has_mcp: boolean;
+  has_agents: boolean;
+  skills: string[];
+  path: string;
+  install_command: string;
+}
+
+export interface SkillRecord {
+  slug: string;
+  plugin: string;
+  description: string;
+  license: string;
+  compatibility: string;
+  privacy_tier: "local-only" | "external-query";
+  external_endpoints: string[];
+  diagnostic_dag_stage: string | null;
+  has_scripts: boolean;
+  path: string;
+  install_command: string;
+}
+
+export interface SkillsManifest {
+  schema_version: string;
+  generated_at: string;
+  marketplace: string;
+  repository: string;
+  plugins: SkillPluginRecord[];
+  skills: SkillRecord[];
+}

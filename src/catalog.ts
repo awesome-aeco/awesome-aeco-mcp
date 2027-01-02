@@ -4,6 +4,7 @@ import type {
   DatasetsFeed,
   PapersFeed,
   SamplesManifest,
+  SkillsManifest,
 } from "./types.js";
 import { USER_AGENT } from "./version.js";
 
@@ -17,6 +18,8 @@ export const DEFAULT_BENCHMARKS_URL =
   "https://awesome-aeco.org/data/benchmarks.json";
 export const DEFAULT_DATASETS_URL =
   "https://awesome-aeco.org/data/datasets.json";
+export const DEFAULT_SKILLS_URL =
+  "https://raw.githubusercontent.com/awesome-aeco/awesome-aeco-skills/main/skills.json";
 export const DEFAULT_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export interface CatalogClientOptions {
@@ -33,6 +36,7 @@ export class CatalogClient {
   readonly papersUrl: string;
   readonly benchmarksUrl: string;
   readonly datasetsUrl: string;
+  readonly skillsUrl: string;
   private readonly cacheTtlMs: number;
   private readonly fetchImpl: typeof fetch;
   private cached: { data: Catalog; expiresAt: number } | null = null;
@@ -51,6 +55,7 @@ export class CatalogClient {
     this.papersUrl = sibling("papers.json", DEFAULT_PAPERS_URL);
     this.benchmarksUrl = sibling("benchmarks.json", DEFAULT_BENCHMARKS_URL);
     this.datasetsUrl = sibling("datasets.json", DEFAULT_DATASETS_URL);
+    this.skillsUrl = sibling("skills.json", DEFAULT_SKILLS_URL);
     this.cacheTtlMs = options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
     this.fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
   }
@@ -156,6 +161,10 @@ export class CatalogClient {
 
   async getDatasets(forceRefresh = false): Promise<DatasetsFeed> {
     return this.fetchJsonCached<DatasetsFeed>(this.datasetsUrl, forceRefresh);
+  }
+
+  async getSkills(forceRefresh = false): Promise<SkillsManifest> {
+    return this.fetchJsonCached<SkillsManifest>(this.skillsUrl, forceRefresh);
   }
 
   private async fetchCatalog(): Promise<Catalog> {

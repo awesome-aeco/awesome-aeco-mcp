@@ -47,9 +47,11 @@ describe("MCP server tools (InMemoryTransport)", () => {
       "draft_submission",
       "find_datasets",
       "find_sample_files",
+      "find_skills",
       "get_leaderboard",
       "get_movers",
       "get_sample_file",
+      "get_skill",
       "get_tool",
       "list_categories",
       "list_tags",
@@ -158,6 +160,7 @@ describe("MCP server tools (InMemoryTransport)", () => {
       "awesome-aeco://samples/manifest",
       "awesome-aeco://skills/add-after-you-build",
       "awesome-aeco://skills/awesome-aeco",
+      "awesome-aeco://skills/manifest",
     ]);
     const skillRes = await client.readResource({
       uri: "awesome-aeco://skills/add-after-you-build",
@@ -290,7 +293,7 @@ describe("Cloudflare Worker entrypoint", () => {
     const listJson = (await listRes.json()) as {
       result: { tools: Array<{ name: string }> };
     };
-    expect(listJson.result.tools).toHaveLength(14);
+    expect(listJson.result.tools).toHaveLength(16);
   });
 });
 
